@@ -15,7 +15,7 @@ async function request(op,extra={}){
  if(r.status===401||op==='logout'){clearPanel();return}
  if(x.error)throw Error(x.error)
  if(x.revoked){request('list');return}
- if(x.single){
+ if(x.single===true&&x.pin){
  const root=$('exception');root.replaceChildren()
  const card=add(root,'article','')
  add(card,'strong',x.name)
