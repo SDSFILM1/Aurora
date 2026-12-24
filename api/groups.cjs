@@ -180,6 +180,32 @@ async function session(c,uid,x){
 }
 const grants=new Map()
 setInterval(()=>{for(const [id,g] of grants)if(g.until<=now())grants.delete(id)},60000).unref()
+async function issueReset(b){
+ const uid=str(b.uid,64)
+ const r=(await db.query('SELECT label,lookup,payload FROM aurora_recovery WHERE uid=$1',[uid])).rows[0];check(r,'Profilo non disponibile.')
+ const x=open(r.payload,vault(uid))
+ let pin
+ do{pin=String(crypto.randomInt(100000,1000000))}while(['123456','654321'].includes(pin)||new Set(pin).size<3||mac(r.label+':'+pin)===r.lookup)
+ grants.set(r.label,{reset:true,uid,previous:r.lookup,proof:mac(r.label+':'+pin),until:now()+600000,tries:0})
+ return {pin,name:x.first?x.first+' '+x.last:'Profilo precedente'}
+}
+async function resetAccount(c,b,user,label,g,r){
+ check(g.device===undefined||g.device===user,'Continua sul dispositivo che ha iniziato il recupero.')
+ g.device=user
+ if(!b.nextPin)return {changeRequired:true}
+ validPin(b.nextPin)
+ const next=mac(label+':'+b.nextPin)
+ check(next!==r.lookup&&next!==g.proof,'Scegli un PIN diverso dal precedente e dal codice temporaneo.')
+ const x=open(r.payload,vault(r.uid))
+ if(!x.first){x.first=b.first.trim();x.last=b.last.trim()}
+ x.policy='2026-12-24';x.consent=now()
+ check(grants.get(label)===g&&g.until>now(),'Codice scaduto.')
+ await c.query('UPDATE aurora_recovery SET lookup=$2,payload=$3,failures=0,since=now() WHERE uid=$1',[r.uid,next,seal(x,vault(r.uid))])
+ await c.query('DELETE FROM aurora_sessions WHERE uid=$1',[r.uid])
+ const result=await session(c,r.uid,x)
+ grants.delete(label)
+ return result
+}
 async function issueGrant(b){
  const k=str(b.k,64)
  const row=(await db.query('SELECT data FROM circles WHERE k=$1',[k])).rows[0];check(row)
@@ -225,6 +251,15 @@ async function recovery(b,user,ip){
  return transaction(async c=>{
  await c.query('SELECT pg_advisory_xact_lock(hashtext($1))',[label])
  const rows=(await c.query("SELECT uid,lookup,payload,failures,since>now()-interval '30 minutes' AS active FROM aurora_recovery WHERE label=$1 FOR UPDATE",[label])).rows
+ const reset=grants.get(label)
+ if(reset?.reset){
+ const target=rows.find(v=>v.uid===reset.uid&&v.lookup===reset.previous)
+ if(!target||reset.until<=now()||reset.tries>=5)grants.delete(label)
+ else if(b.op==='login'){
+ if(lookup===reset.proof)return resetAccount(c,b,user,label,reset,target)
+ if(!rows.some(v=>v.lookup===lookup))reset.tries++
+ }
+ }
  if(!rows.length){
  const grant=grants.get(label)
  if(grant&&grant.until<=now())grants.delete(label)
@@ -361,6 +396,7 @@ async function admin(req,res){
  }else{
  if(!sid||!(sessions.get(sid)>now()))return res.writeHead(401).end('{"error":"Accedi di nuovo"}')
  if(b.op==='logout'){sessions.delete(sid);res.setHeader('Set-Cookie','__Host-aurora='+cookie+'0');return res.end('{}')}
+ if(b.op==='resetAccount')return res.end(JSON.stringify(await issueReset(b)))
  if(b.op==='recoverMember')return res.end(JSON.stringify(await issueGrant(b)))
  if(b.op==='ban'||b.op==='restore')await transaction(async c=>{
  let k=str(b.k,64),row=(await c.query('SELECT data FROM circles WHERE k=$1 FOR UPDATE',[k])).rows[0];check(row)
@@ -371,11 +407,19 @@ async function admin(req,res){
  prune(g);await write(c,k,g)
  })
  }
+ const accounts=new Map((await db.query('SELECT uid,payload FROM aurora_recovery')).rows.map(r=>{
+ const x=open(r.payload,vault(r.uid))
+ return [r.uid,{uid:r.uid,name:x.first?x.first+' '+x.last:''}]
+ }))
  const rooms=(await db.query('SELECT k,data FROM circles ORDER BY changed DESC')).rows.map(({k,data})=>{
  const g=open(data,k);prune(g)
- return {k,name:g.name,members:g.members.map(({id,name,banned})=>({id,name,banned})),reports:g.reports.map(({id,at,date,messages})=>({id,at,date,messages}))}
+ return {k,name:g.name,members:g.members.map(({id,name,banned,key})=>{
+ const profile=accounts.get(key)
+ if(profile&&!profile.name)profile.name=name
+ return {id,name,banned,registered:!!profile}
+ }),reports:g.reports.map(({id,at,date,messages})=>({id,at,date,messages}))}
  })
- res.end(JSON.stringify({rooms}))
+ res.end(JSON.stringify({rooms,accounts:[...accounts.values()]}))
  }catch(e){res.end(JSON.stringify({error:e instanceof RangeError?e.message:'Operazione non riuscita'}))}
 }
 module.exports={init,group,admin,change,prune,seal,open}

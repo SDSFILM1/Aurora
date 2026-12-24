@@ -2,11 +2,11 @@
 <style>body{font:16px/1.5 system-ui;color:#183e40;background:#f6f5ee;max-width:900px;margin:6vh auto;padding:16px}h1,h2{font:normal 32px Georgia}input,button,article,form,details{font:inherit;padding:12px;border:0;border-radius:14px;background:white;margin:6px 0;overflow-wrap:anywhere}button{background:#15494b;color:white;cursor:pointer;margin-right:8px}article{border-left:4px solid #d88a55;padding:20px}form{max-width:380px;padding:24px}input{display:block;width:100%;box-sizing:border-box;background:#f2f0e9}details div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid #eee}summary{cursor:pointer;font-weight:600}p{white-space:pre-wrap}#err{color:#8f3728}small{font-weight:bold;letter-spacing:2px}</style>
 <small>AURORA / AREA RISERVATA</small><h1>Moderazione</h1>
 <form id=login><label>Utente<input autocomplete=username required id=user></label><label>Password<input type=password id=pass autocomplete=current-password required></label><button>Accedi</button></form>
-<p id=err role=status></p><main hidden id=panel><button id=refresh>Aggiorna</button><button id=exit>Esci</button><h2 id=count></h2><p>Solo i messaggi presenti al momento della segnalazione per la data indicata. Le note private non sono accessibili.</p><section id=cases></section><h2>Gruppi e membri</h2><p>Per i membri senza account verifica prima l’identità di persona. Il codice sostituisce il PIN solo al primo accesso e recupera il profilo nel gruppo scelto. Generarne un altro annulla quello precedente.</p><section id=people></section></main>
+<p id=err role=status></p><main hidden id=panel><button id=refresh>Aggiorna</button><button id=exit>Esci</button><h2 id=count></h2><p>Solo i messaggi presenti al momento della segnalazione per la data indicata. Le note private non sono accessibili.</p><section id=cases></section><h2>Account e PIN</h2><p>Verifica l’identità della persona prima di generare un codice. Al cambio del PIN le sessioni precedenti verranno chiuse. Ruoli e sospensioni restano invariati.</p><section id=accounts></section><h2>Gruppi e membri</h2><p>Per i membri senza account verifica prima l’identità di persona. Il codice sostituisce il PIN solo al primo accesso e recupera il profilo nel gruppo scelto. Generarne un altro annulla quello precedente.</p><section id=people></section></main>
 <script>
 const $=i=>document.getElementById(i)
 let expiry
-function clearPanel(){$('cases').replaceChildren();$('people').replaceChildren();$('panel').hidden=true;$('login').hidden=false}
+function clearPanel(){$('accounts').replaceChildren();$('cases').replaceChildren();$('people').replaceChildren();$('panel').hidden=true;$('login').hidden=false}
 function add(parent,tag,text){let e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
 async function request(op,extra={}){
  $('err').textContent=''
@@ -14,18 +14,27 @@ async function request(op,extra={}){
  let x=await r.json()
  if(r.status===401||op==='logout'){clearPanel();return}
  if(x.error)throw Error(x.error)
- if(op==='recoverMember'){
- alert('Codice personale per '+x.name+' nel gruppo selezionato.\n\n'+x.pin+'\n\nValido 10 minuti. In Aurora scegli Accedi, inserisci il codice nel campo PIN, poi scegli un nuovo PIN. Comunicalo soltanto alla persona verificata.')
+ if(op==='recoverMember'||op==='resetAccount'){
+ alert('Codice personale per '+x.name+'.\n\n'+x.pin+'\n\nValido 10 minuti. In Aurora scegli Accedi, inserisci il codice nel campo PIN, poi scegli un nuovo PIN. Comunicalo soltanto alla persona verificata.')
  return
  }
  clearPanel();$('login').hidden=true;$('panel').hidden=false
  if(op==='login')expiry=setTimeout(clearPanel,1800000)
  let reports=[]
+ for(const m of x.accounts.sort((a,b)=>a.name.localeCompare(b.name,'it'))){
+ const box=add($('accounts'),'article','')
+ add(box,'strong',m.name||'Profilo precedente')
+ add(box,'p','')
+ add(box,'button','Reimposta PIN').onclick=()=>{
+ if(confirm('Identità verificata per '+m.name+'? Generare un nuovo codice di 10 minuti per questo account?'))request('resetAccount',{uid:m.uid})
+ }
+ }
+ if(!x.accounts.length)add($('accounts'),'p','Nessun account registrato. Per i membri precedenti usa Codice di recupero sotto Gruppi e membri.')
  for(let room of x.rooms){
  let box=add($('people'),'details','');add(box,'summary',room.name+' ('+room.members.length+')')
  for(let m of room.members){
  let row=add(box,'div','');add(row,'span',m.name+(m.banned?' • sospeso':''))
- if(!m.banned)add(row,'button','Codice di recupero').onclick=()=>{
+ if(!m.banned&&!m.registered)add(row,'button','Codice di recupero').onclick=()=>{
  if(confirm('Hai verificato di persona l’identità di '+m.name+'? Il codice permette di recuperare messaggi e ruolo nel gruppo '+room.name+'.'))request('recoverMember',{k:room.k,id:m.id})
  }
  let btn=add(row,'button',m.banned?'Riammetti':'Sospendi')
