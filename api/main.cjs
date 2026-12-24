@@ -25,8 +25,9 @@ async function day(d){
  const ref=body.match(/(?:Mt|Mc|Lc|Gv)\.?\s*\d+\s*,\s*[0-9a-d.,;– -]+/)?.[0]||body.split('\n')[0]
  let line=body.slice(body.indexOf(ref)+ref.length).trim().replace(/\s+/g,' ')
  if(line.length<20)throw Error('Brano')
- let q=line.split(/[«»]|(?<=[.!?]) /).map(x=>x.trim()).find(x=>x.length>22&&x.length<110&&!/^In quel/.test(x))
- let x={body,ref,pope:comment.trim().replace(/^Le parole dei papi/i,'').trim(),short:q||line.slice(0,105)+(line.length>105?'…':''),long:line.slice(0,220)+(line.length>220?'…':'')}
+ let good=x=>x.length>=24&&x.length<=85&&/^[A-ZÀ-Ú]/.test(x)&&!/^In quel/.test(x)&&!x.endsWith(':')
+ let q=line.split(/[«»]|(?<=[.!?]) /).map(x=>x.trim()).find(good)||line.split(/[«»;:,]|(?<=[.!?]) /).map(x=>x.trim()).find(good)
+ let x={body,ref,pope:comment.trim().replace(/^Le parole dei papi/i,'').trim(),short:q||line.slice(0,85)+(line.length>85?'…':''),long:line.slice(0,220)+(line.length>220?'…':'')}
  if(cache.size>=90)cache.delete(cache.keys().next().value)
  cache.set(d,x);return x
 }

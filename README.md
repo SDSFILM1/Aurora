@@ -1,6 +1,6 @@
 # Aurora · Il Vangelo del giorno
 
-**[Scarica Aurora 1.1 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
+**[Scarica Aurora 1.2 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
 
 Android 8 o successivo · APK di prova firmato · Nessun account richiesto
 
@@ -17,9 +17,21 @@ Sulla Home trovi il giorno in grande e una breve frase del Vangelo su uno sfondo
 
 La prima lettura di ogni data richiede Internet. Se la fonte non risponde o cambia formato, apri il collegamento a Vatican News. Il widget potrebbe aggiornarsi in ritardo. Su Android le letture salvate, le note e le impostazioni rimangono sul telefono. Disinstallare l'app cancella i dati locali.
 
-## iPhone
+## Gruppi di preghiera
 
-La web app è in preparazione. Richiede un server HTTPS per le letture e gli avvisi. Su iPhone le schede personalizzate rimangono all'interno dell'app. Il file APK è solo per Android.
+Apri Gruppi e inserisci nome e cognome. Crea un gruppo e invia privatamente il codice di 12 caratteri, oppure entra con il codice ricevuto. Chi lo possiede può entrare e leggere anche i messaggi precedenti. I nomi sono dichiarati dai partecipanti e non verificati. Non pubblicare il codice.
+
+Per ogni data puoi condividere un pensiero, modificarlo o eliminarlo e reagire ai messaggi degli altri. Gli appunti personali restano separati. Nome e cognome, contributi e reazioni sono salvati online su Render e Neon in Europa e possono rivelare convinzioni religiose. Usa **Esci e cancella** prima di cancellare i dati dell'app o di cambiare telefono. Accesso e facoltà di modifica sono legati al singolo dispositivo. Non è previsto il recupero del profilo.
+
+## Promemoria e aggiornamenti Android
+
+Con il consenso facoltativo Aurora conserva localmente l'orario della prima apertura di oggi e dei 14 giorni precedenti. Dopo almeno tre giorni di utilizzo, propone un invito 30 minuti dopo l'orario mediano, soltanto se non hai ancora aperto l'app, al massimo una volta al giorno tra le 8 e le 21. Gli avvisi del mattino si impostano separatamente. Per eliminare la cronologia seleziona Cookie e privacy → Rifiuta. Nessun cookie pubblicitario.
+
+In fondo alla schermata usa **Cerca aggiornamenti**. Se disponibile, premi Installa aggiornamento e conferma in Android. L'app controlla integrità e firma dell'APK. Chi ha la versione 1.0 o 1.1 deve prima installare manualmente la 1.2 senza disinstallare quella precedente.
+
+## iPhone e browser
+
+[Apri Aurora sul web](https://aurora-preghiera-sds.onrender.com/). Su Safari seleziona Condividi → Aggiungi alla schermata Home. Le schede sono interne alla web app. Il servizio gratuito può andare in sospensione e gli avvisi web potrebbero non arrivare. Gli inviti adattivi sono solo per Android.
 
 ## Crediti
 
@@ -32,4 +44,4 @@ Aurora è un progetto indipendente, senza affiliazione con la [Santa Sede](https
 
 **SHA-256 dell’APK**
 
-`4681A943BB1B79AC7A70A07748E19A3F0FFA7C62BC3410EAC18B45333DF0491A`
+`25E71C1ADE3323C90E7BC7D7E0FB95504534584D4AC4E7A0877E60AF082C60E0`

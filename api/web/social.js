@@ -14,10 +14,10 @@ function displayGroup(){
 function answer(x){
  busy=false;$('feedback').textContent=x.error||''
  if(x.error)return
- if(x.left){$('feed').replaceChildren();$('reflection').value='';$('access').textContent='';$('identity').textContent='';rooms=rooms.filter(c=>c!==x.code);L.rooms=JSON.stringify(rooms);active=rooms[0]||'';lastRoom='';displayGroup();return}
+ if(x.left){$('shareOK').checked=false;$('feed').replaceChildren();$('reflection').value='';$('access').textContent='';$('identity').textContent='';rooms=rooms.filter(c=>c!==x.code);L.rooms=JSON.stringify(rooms);active=rooms[0]||'';lastRoom='';displayGroup();return}
  active=x.code;rooms=[active,...rooms.filter(c=>c!==active)]
  L.rooms=JSON.stringify(rooms);menu()
- $('identity').textContent=x.name+' / '+x.total+' partecipanti'
+ $('identity').textContent=x.name+' / '+x.total+(x.total===1?' partecipante':' partecipanti')
  $('access').textContent=active
  let key=active+d
  if(key!==lastRoom||!editing){$('reflection').value=x.posts.find(p=>p.mine)?.text||'';editing=false}
