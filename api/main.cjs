@@ -13,6 +13,54 @@ async function setup(){
 }
 async function save(){await pool.query("INSERT INTO aurora_config VALUES ('subs',$1) ON CONFLICT(k) DO UPDATE SET v=excluded.v",[subs])}
 let cache=new Map()
+const chapters=new Map()
+async function bible(ref){
+ const match=/^(Mt|Mc|Lc|Gv)\.?\s*(\d+)\s*,\s*([\d.,;a-d\s–—-]+)$/.exec(ref)
+ if(!match)throw Error('ref')
+ const book={Mt:'MAT',Mc:'MRK',Lc:'LUK',Gv:'JHN'}[match[1]]
+ let ch=+match[2],verses=[]
+ async function chapter(n){
+ const key=book+String(n).padStart(2,'0')
+ if(chapters.has(key))return chapters.get(key)
+ const res=await fetch('https://ebible.org/ita1927/'+key+'.htm',{signal:AbortSignal.timeout(10000)})
+ if(!res.ok)throw Error('chapter')
+ const $=cheerio.load(await res.text())
+ $('script,style,footer,nav,.footnote,.copyright,.fn,.xref').remove()
+ const v={}
+ const nodes=$('.verse, .v, .verseNumber').filter((i,e)=>/^\s*\d+\s*$/.test($(e).text()))
+ if(nodes.length)nodes.each((i,e)=>$(e).replaceWith('§'+$(e).text().trim()+'|'))
+ let raw=$('body').text().replace(/\s+/g,' ').split(/©|Public Domain|Public domain/i)[0]
+ if(!nodes.length)raw=raw.replace(/(?:^|\s)(\d{1,3})\s+(?=[^\d])/g,' §$1|')
+ for(const part of raw.split('§').slice(1)){
+ const [num,t]=part.split('|')
+ if(+num===Object.keys(v).length+1&&t?.trim())v[num]=t.trim().replace(/\s+[<>]\s*$/,'')
+ }
+ if(!v[1])throw Error('verses')
+ chapters.set(key,v);return v
+ }
+ for(let section of match[3].replace(/[\sa-d]/g,'').replace(/[–—]/g,'-').replace(/\.$/,'').split(';')){
+ if(section.includes(',')&&!section.includes('-'+section.split(',')[0]+',')){
+ const cm=/^(\d+),(.+)$/.exec(section);if(cm){ch=+cm[1];section=cm[2]}
+ }
+ for(const part of section.split('.')){
+ const p=/^(\d+)(?:-(?:(\d+),)?(\d+))?$/.exec(part)
+ if(!p)throw Error('range')
+ let end=+(p[2]||ch)
+ if(ch<1||end<ch||end>ch+2||end>28)throw Error('chapter')
+ for(let n=ch;n<=end;n++){
+ const v=await chapter(n)
+ let last=n===end?+(p[3]||p[1]):Object.keys(v).length
+ for(let i=n===ch?+p[1]:1;i<=last;i++){
+ if(!v[i]||verses.length>180)throw Error('incomplete')
+ verses.push({at:match[1]+' '+n+','+i,text:v[i]})
+ }
+ }
+ ch=end
+ }
+ }
+ if(!verses.length)throw Error('empty')
+ return {verses}
+}
 async function day(d){
  if(cache.has(d))return cache.get(d)
  const r=await fetch('https://www.vaticannews.va/it/vangelo-del-giorno-e-parola-del-giorno/'+d.replaceAll('-','/')+'.html',{signal:AbortSignal.timeout(9000)})
@@ -22,10 +70,11 @@ async function day(d){
  const pos=txt.search(/Dal (?:santo )?Vangelo secondo/i)
  if(pos<0)throw Error('Lettura')
  const [body,comment='']=txt.slice(pos).split('@@')
- const ref=body.match(/(?:Mt|Mc|Lc|Gv)\.?\s*\d+\s*,\s*[0-9a-d.,;– -]+/)?.[0]||body.split('\n')[0]
+ const ref=body.match(/(?:Mt|Mc|Lc|Gv)\.?\s*\d+\s*,\s*[0-9a-d.,;–— -]+/)?.[0]||body.split('\n')[0]
  const themes=[/barca|pescator|lago|mare/i,/uliv|oliv/i,/pane|mangi|fame/i,/nascita|betlemme|stella|mangiatoia/i,/pastore|pecor|gregge/i,/lampad|scrittur|luce/i,/croce|crocif/i,/cammin|strada|seguimi/i,/vigna|tralci|frutt/i,/spirito|colomba|battesim/i,/gigli|fiore|semin/i,/risort|sepolcro|risuscit/i]
  const topic=themes.findIndex(re=>re.test(body))
  const x={ref:/^(Mt|Mc|Lc|Gv)\.?\s*\d/.test(ref)?ref.trim().slice(0,40):'Vangelo del giorno',topic}
+ try{Object.assign(x,await bible(x.ref))}catch{return x}
  if(cache.size>=90)cache.delete(cache.keys().next().value)
  cache.set(d,x);return x
 }
