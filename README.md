@@ -6,7 +6,7 @@ Scegli **Android** o **iPhone** per vedere la guida passo passo. Se sei al compu
 
 [Configurazione e gruppi](https://aurora-preghiera-sds.onrender.com/installa#uso) · [Aggiornamenti](https://aurora-preghiera-sds.onrender.com/installa#aggiorna) · [Risoluzione dei problemi](https://aurora-preghiera-sds.onrender.com/installa#help)
 
-**[Scarica Aurora 1.9 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
+**[Scarica Aurora 1.10 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
 
 Android 8 o successivo · APK di prova firmato · Nessun account richiesto
 
@@ -38,7 +38,7 @@ I messaggi e le copie segnalate scadono 14 giorni dopo l’invio originale. Le c
 
 Con il consenso facoltativo Aurora conserva localmente l'orario della prima apertura di oggi e dei 14 giorni precedenti. Dopo almeno tre giorni di utilizzo, propone un invito 30 minuti dopo l'orario mediano, soltanto se non hai ancora aperto l'app, al massimo una volta al giorno tra le 8 e le 21. Gli avvisi del mattino si impostano separatamente. Per eliminare la cronologia seleziona Cookie e privacy → Rifiuta. Nessun cookie pubblicitario.
 
-All’apertura Aurora 1.9 mostra un avviso a tutto schermo se è disponibile una nuova versione. Per il controllo manuale, in ⚙ Impostazioni usa **Cerca aggiornamenti**. Se disponibile, premi Installa aggiornamento e conferma in Android. L'app controlla integrità e firma dell'APK. Con la versione 1.2 usa Cerca aggiornamenti in fondo alla schermata. Chi ha la versione 1.0 o 1.1 deve prima installare manualmente la 1.9 senza disinstallare quella precedente.
+All’apertura Aurora 1.10 mostra un avviso a tutto schermo se è disponibile una nuova versione. Per il controllo manuale, in ⚙ Impostazioni usa **Cerca aggiornamenti**. Se disponibile, premi Installa aggiornamento e conferma in Android. L'app controlla integrità e firma dell'APK. Con la versione 1.2 usa Cerca aggiornamenti in fondo alla schermata. Chi ha la versione 1.0 o 1.1 deve prima installare manualmente la 1.10 senza disinstallare quella precedente.
 
 ## iPhone e browser
 
@@ -55,10 +55,15 @@ Aurora è un progetto indipendente, senza affiliazione con la [Santa Sede](https
 
 **SHA-256 dell’APK**
 
-`D86331318506F1580BA1B5C892B163B73FE3854CE81CEE3B13CAD2E65B624327`
+`45DF1AC884DE0E259FDBFBF9BF0ABA3F97C2256E146BE9FCF974069238F7452A`
 
 ## Perché Aurora?
 
 L’aurora è la prima luce del mattino. Abbiamo scelto questo nome perché il Vangelo accompagni il risveglio, prima degli impegni della giornata. Nel cantico di Zaccaria, Luca racconta di un sole che sorge dall’alto e guida i nostri passi sulla via della pace (Lc 1,78-79).
 
 [Moderazione](https://aurora-preghiera-sds.onrender.com/admin) — Accesso riservato agli amministratori.
+
+
+## Recupero dei gruppi
+
+Prima di disinstallare, apri Gruppi → Recupero gruppi con PIN sul telefono che ha già accesso. Inserisci il nome e il cognome usati nel gruppo e scegli un PIN di sei cifre. Attendi la conferma di attivazione. Dopo la reinstallazione torna nello stesso menu prima di creare o aggiungere gruppi. Usa i dati di prima e premi Recupera i miei gruppi. Ritrovi ruoli, eventuali blocchi e messaggi ancora disponibili. Le note private e le foto locali restano sul vecchio telefono. Senza attivazione preventiva il nome da solo non consente il recupero. Non condividere il PIN.

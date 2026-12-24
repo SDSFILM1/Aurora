@@ -24,6 +24,7 @@ function remember(r){
  persist()
 }
 function drawList(){
+ if(!$('backup').open)pinView()
  let e=$('roomList');e.replaceChildren()
  if(!rooms.length)add(e,'p','Tocca + per creare un gruppo o entrare con il codice che hai ricevuto.')
  for(let c of rooms){
@@ -166,3 +167,37 @@ if(A){
 }
 
 if(location.hash==='#gruppi')page(3)
+
+function clearPins(){$('pinKey').value=$('pinAgain').value=''}
+let busyPin=false
+function pinView(enabled=false){
+ const has=rooms.length>0
+ $('pinRepeat').hidden=!has
+ $('pinRemove').hidden=!enabled||!has
+ $('pinSave').textContent=has?(enabled?'Cambia PIN':'Attiva recupero'):'Recupera i miei gruppi'
+ $('pinInfo').textContent=has?(enabled?'Recupero attivo. Per cambiare PIN, conferma il nome usato nel gruppo e scegli un nuovo PIN.':'Prima di disinstallare, inserisci il nome che usi in un gruppo e scegli un PIN. Dopo la reinstallazione torna qui prima di entrare in altri gruppi.'):'Hai già attivato il recupero sul vecchio telefono? Inserisci i dati usati allora. Per impostare il primo PIN devi già far parte di un gruppo.'
+}
+$('backup').ontoggle=async()=>{
+ clearPins();$('pinResult').textContent=''
+ if(!$('backup').open)return
+ pinView()
+ if(rooms.length)try{const r=await rpc('pinStatus');if(!busyPin&&$('backup').open)pinView(r.enabled)}catch(e){$('pinResult').textContent=e.message}
+}
+async function pinAction(op){
+ if(busyPin)return
+ const result=$('pinResult'),pin=$('pinKey').value
+ if(op!=='pinOff'&&(!/^\d{6}$/.test(pin)||!$('pinFirst').value.trim()||!$('pinLast').value.trim())){result.textContent='Inserisci nome, cognome e sei cifre.';return}
+ if(op==='pinSet'&&$('pinAgain').value!==pin){result.textContent='I due PIN non coincidono.';return}
+ busyPin=true;$('pinSave').disabled=$('pinRemove').disabled=$('plus').disabled=true
+ result.textContent='Verifica in corso…'
+ try{
+ const r=await rpc(op,op==='pinOff'?{}:{first:$('pinFirst').value,last:$('pinLast').value,pin,codes:rooms})
+ if(op==='pinRestore'){
+ if(rooms.length||!/^[a-f0-9]{64}$/.test(r.token)||!Array.isArray(r.codes)||!r.codes.length)throw Error('Recupero non riuscito.')
+ L.identity=r.token;rooms=r.codes;meta={};persist();displayGroup();pinView(true)
+ result.textContent='Gruppi recuperati. Puoi riaprire le chat.'
+ }else{pinView(r.enabled);result.textContent=r.enabled?'Recupero attivo. Ricorda il PIN e il nome inserito.':'Recupero disattivato. I gruppi restano sul dispositivo.'}
+ }catch(e){result.textContent=e.message}finally{clearPins();busyPin=false;$('pinSave').disabled=$('pinRemove').disabled=$('plus').disabled=false}
+}
+$('pinSave').onclick=()=>pinAction(rooms.length?'pinSet':'pinRestore')
+$('pinRemove').onclick=()=>ask('Eliminare la copia di recupero? Dopo la disinstallazione perderai l’accesso.',()=>pinAction('pinOff'))

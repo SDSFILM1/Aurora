@@ -31,7 +31,15 @@
 </style>
 <section hidden id=group>
 <p id=feedback role=status></p>
-<div id=inbox><div class=row><h2>Gruppi di preghiera</h2><button id=plus aria-label="Crea o unisciti a un gruppo">+</button></div><div id=roomList></div></div>
+<div id=inbox><div class=row><h2>Gruppi di preghiera</h2><button id=plus aria-label="Crea o unisciti a un gruppo">+</button></div><div id=roomList></div>
+<details id=backup><summary>Recupero gruppi con PIN</summary>
+<p id=pinInfo></p><p>Il recupero conserva online una copia cifrata della chiave di accesso e dei codici dei gruppi. Le note private restano su questo dispositivo. Custodisci il PIN e non condividerlo.</p>
+<label>Nome <input id=pinFirst maxlength=45 autocomplete=given-name style="width:60%"></label>
+<label>Cognome <input id=pinLast maxlength=45 autocomplete=family-name style="width:60%"></label>
+<label>PIN di 6 cifre <input id=pinKey type=password inputmode=numeric maxlength=6 autocomplete=off style="width:45%"></label>
+<label id=pinRepeat>Ripeti PIN <input id=pinAgain type=password inputmode=numeric maxlength=6 autocomplete=off style="width:45%"></label>
+<p id=pinResult role=status></p><button id=pinSave></button> <button id=pinRemove hidden>Disattiva recupero</button>
+</details></div>
 <div hidden id=enter><div class=row><button id=back>← Gruppi</button><h2 id=enterTitle>Nuova chat</h2></div>
 <div id=joinFields><div class=options><button id=tabJoin>Entra</button><button id=tabCreate>Crea gruppo</button></div>
 <input id=first placeholder=Nome maxlength=45 autocomplete=given-name><input id=last placeholder=Cognome maxlength=45 autocomplete=family-name>
@@ -59,7 +67,7 @@
 
 <aside id=confirmBox hidden><div><p id=confirmText></p><button id=yes>Conferma</button><button id=no>Annulla</button></div></aside>
 <aside hidden id=consent><div><h2>Cookie e privacy</h2><p>Utilizziamo memoria locale per preferenze, letture, note e accesso ai gruppi. Nessun cookie pubblicitario.</p><p id=webnote>Se accetti, Aurora usa sul telefono il primo orario di apertura del giorno per gli ultimi 14 giorni e ti propone un invito quando non hai ancora aperto l’app. Dopo almeno tre giorni, al massimo una volta al giorno tra le 8 e le 21. Gli orari restano sul telefono.</p><p>Puoi rifiutare e usare comunque l’app. Cambia scelta in Cookie e privacy per cancellare gli orari.</p><details><summary>Dati, scadenze e moderazione</summary><p>Appunti privati e foto restano sul dispositivo. Le note scadono dopo 60 giorni dall’ultima modifica, alla successiva apertura o verifica. Per le vecchie note senza data di modifica i 60 giorni iniziano dall’aggiornamento. Puoi eliminare la foto in Widget.</p><p>I gruppi sono facoltativi. Nome, cognome, profilo del gruppo, adesione al patto, preferenze, messaggi e reazioni sono gestiti su Render e Neon in Europa. Possono rivelare convinzioni religiose. Il codice dà accesso ai partecipanti e allo storico. Gli identificativi di accesso restano sul dispositivo. Non c’è recupero automatico in caso di perdita.</p><p>L’amministratore vede iscritti e gruppi. Segnala mostra un avviso anonimo in chat e invia all’area admin una copia dei messaggi della data selezionata. Il sistema registra chi segnala per limitare gli abusi. Le copie e i messaggi non sono più visibili dopo 14 giorni dall’invio. Le segnalazioni scadono dopo 14 giorni. La pulizia avviene al riavvio, periodicamente e durante le operazioni del servizio. Possono restare copie tecniche temporanee. La cifratura sul server non è end-to-end.</p><p>Esci e cancella rimuove i contributi e l’iscrizione. In caso di sospensione può rimanere l’identificativo di blocco. I dati dei gruppi e le adesioni persistono finché il gruppo è attivo. Gli avvisi web richiedono un indirizzo push, orario e fuso per gli avvisi giornalieri. Puoi disattivare gli avvisi di ogni chat da Info e membri. L’area admin usa un cookie di sessione di 30 minuti. Nessun cookie pubblicitario.</p></details><button id=accept>Accetta</button><button id=reject>Rifiuta</button><button id=custom>Personalizza</button><div hidden id=customBox><label>Inviti basati sugli orari<input id=personal type=checkbox></label><button id=saveChoice>Salva scelta</button></div></div></aside>
-<div hidden id=prefs><div id=updates hidden><h2>Aurora 1.9</h2><button id=check>Cerca aggiornamenti</button><button hidden id=install>Installa aggiornamento</button><p id=progress></p></div>
+<div hidden id=prefs><div id=updates hidden><h2>Aurora 1.10</h2><button id=check>Cerca aggiornamenti</button><button hidden id=install>Installa aggiornamento</button><p id=progress></p></div>
 <button id=privacy>Cookie e privacy</button><p id=choice></p></div>
 <style>
 body:has(#upgrade:not([hidden])){overflow:hidden}
