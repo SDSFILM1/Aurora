@@ -59,6 +59,7 @@ async function init(){
  await db.query('CREATE INDEX IF NOT EXISTS recovery_label ON aurora_recovery(label)')
  await db.query('CREATE TABLE IF NOT EXISTS aurora_sessions(id text primary key,uid text REFERENCES aurora_recovery(uid) ON DELETE CASCADE, expires timestamptz NOT NULL)')
  await db.query('DELETE FROM aurora_sessions WHERE expires<=now()')
+ await db.query('CREATE TABLE IF NOT EXISTS aurora_legacy_links(k text primary key REFERENCES circles(k) ON DELETE CASCADE,link text UNIQUE NOT NULL, payload jsonb NOT NULL)')
  await clean()
  setInterval(()=>clean().catch(()=>{}),3600000).unref()
 }
@@ -144,11 +145,28 @@ async function owned(c,user,list,name){
  check(Array.isArray(list)&&list.length<=200&&list.every(v=>typeof v==='string'&&/^[A-F0-9]{12}$/.test(v)),'Controlla i gruppi sul dispositivo originale.')
  const ids=new Map(list.map(v=>[hash(v),v])),codes=[]
  let matches=false
- if(ids.size)for(const {k,data} of (await c.query('SELECT k,data FROM circles WHERE k=ANY($1::text[])',[[...ids.keys()]])).rows){
+ const missing=[]
+ const rows=ids.size?await c.query('SELECT k,data FROM circles WHERE k=ANY($1::text[])',[[...ids.keys()]]):await c.query('SELECT k,data FROM circles ORDER BY k LIMIT 201')
+ check(ids.size||rows.rows.length<=200,'Per recuperare il profilo contatta l’assistenza.')
+ for(const {k,data} of rows.rows){
  const m=open(data,k).members.find(m=>m.key===user&&!m.left)
- if(m){codes.push(ids.get(k));if(alias(m.name)===name)matches=true}
+ if(m){
+ if(ids.has(k))codes.push(ids.get(k))
+ else missing.push(k)
+ if(alias(m.name)===name)matches=true
  }
- return {codes,matches}
+ }
+ return {codes,matches,missing}
+}
+async function recoverLink(c,k){
+ const code=random()
+ const row=(await c.query('INSERT INTO aurora_legacy_links(k,link,payload) VALUES ($1,$2,$3) ON CONFLICT(k) DO UPDATE SET k=excluded.k RETURNING payload',[k,hash(code),seal({code},'link:'+k)])).rows[0]
+ return open(row.payload,'link:'+k).code
+}
+async function resolveLinks(keys){
+ const rows=(await db.query('SELECT link,k FROM aurora_legacy_links WHERE link=ANY($1::text[])',[keys])).rows
+ const links=new Map(rows.map(r=>[r.link,r.k]))
+ return keys.map(k=>links.get(k)||k)
 }
 function validPin(pin){
  check(typeof pin==='string'&&/^\d{6}$/.test(pin)&&!/^(\d)\1{5}$|^(123456|654321|012345|543210)$/.test(pin),'Scegli un PIN personale di sei cifre meno prevedibile.')
@@ -173,14 +191,18 @@ async function recovery(b,user,ip){
  if(!rows.length){
  check(!((await c.query('SELECT 1 FROM aurora_recovery WHERE uid=$1',[user])).rowCount),'Hai già un account. Accedi con il tuo nome e PIN.')
  const mine=await owned(c,user,b.codes,name)
- if(b.codes.length)check(mine.matches,'Usa il nome e il cognome dei tuoi gruppi sul dispositivo originale.')
+ if(b.codes.length||mine.missing.length)check(mine.matches,'Usa il nome e il cognome dei tuoi gruppi sul dispositivo originale.')
  const initial=mine.matches&&/^(stefano|federico) /.test(name)
  if(initial){
  check(b.pin==='123456','Usa il PIN temporaneo assegnato sul dispositivo originale.')
  if(!b.nextPin)return {changeRequired:true}
- }else check(b.op==='signup','Account non trovato. Se usavi Aurora senza PIN, iscriviti sul telefono originale.')
+ }else{
+ check(b.pin!=='123456','Profilo precedente non riconosciuto su questo dispositivo. Il PIN temporaneo funziona solo dove è rimasta la chiave dei gruppi. Non disinstallare Aurora.')
+ check(b.op==='signup','Nessun account con questi dati. Se non avevi un PIN, scegli Iscriviti sul telefono originale.')
+ }
  const pin=initial?b.nextPin:b.pin
  validPin(pin)
+ for(const k of mine.missing)mine.codes.push(await recoverLink(c,k))
  const token=mine.matches?b.token:random(32).toLowerCase()
  const uid=hash(token),x={token,codes:mine.codes,first:b.first.trim(),last:b.last.trim(),policy:'2026-12-24',consent:now()}
  await c.query('INSERT INTO aurora_recovery(uid,label,lookup,payload) VALUES ($1,$2,$3,$4)',[uid,label,mac(label+':'+pin),seal(x,vault(uid))])
@@ -242,7 +264,7 @@ async function group(req,res){
  }
  if(b.op==='poll'){
  check(Array.isArray(b.codes)&&b.codes.length<=80&&b.codes.every(x=>typeof x==='string'&&/^[A-F0-9]{12}$/.test(x)))
- const keys=b.codes.map(hash),updates=[]
+ const keys=await resolveLinks(b.codes.map(hash)),updates=[]
  const cached=new Map(keys.map(k=>[k,recent.get(k)]))
  const rows=await db.query('SELECT k,xmin::text as rev,case when xmin::text=($3::jsonb->>k) then null else data end as data FROM circles WHERE k=ANY($1::text[]) AND changed>$2',[keys,Number(b.after)||0,Object.fromEntries(keys.map(k=>[k,cached.get(k)?.revision||'']))])
  for(let row of rows.rows){
@@ -252,9 +274,14 @@ async function group(req,res){
  }
  return res.end(JSON.stringify({updates}))
  }
- const code=b.op==='create'?random():b.code
+ let code=b.op==='create'?random():b.code
  check(typeof code==='string'&&/^[A-F0-9]{12}$/.test(code),'Controlla il codice')
- const k=hash(code);let targets=[]
+ const k=b.op==='create'?hash(code):(await resolveLinks([hash(code)]))[0]
+ if(b.op==='join'&&!profile.codes.includes(code)&&profile.codes.length){
+ const already=(await resolveLinks(profile.codes.map(hash))).indexOf(k)
+ if(already>=0)code=profile.codes[already]
+ }
+ let targets=[]
  const result=await transaction(async c=>{
  if(b.op==='create')await c.query('insert into circles(k,data) values ($1,$2)',[k,seal({name:str(b.title,60),description:str(b.description,300,false),members:[],posts:[],reports:[]},k)])
  const old=recent.get(k)
