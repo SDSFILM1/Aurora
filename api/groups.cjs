@@ -445,7 +445,7 @@ async function admin(req,res){
  return {k,name:g.name,members:g.members.map(({id,name,banned,key})=>{
  const profile=accounts.get(key)
  if(profile&&!profile.name)profile.name=name
- return {id,name,banned,registered:!!profile}
+ return {id,name,banned,registered:!!profile,uid:profile?.uid}
  }),reports:g.reports.map(({id,at,date,messages})=>({id,at,date,messages}))}
  })
  const one=(await db.query('SELECT label FROM aurora_single_grant WHERE slot=1')).rows[0]
