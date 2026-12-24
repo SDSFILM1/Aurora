@@ -50,7 +50,12 @@ function receive(day,x){
 async function load(day){
  if(!day)return
  d=day;$('date').value=d;$('note').value=L['note'+d]||''
- $('source').href='https://www.vaticannews.va/it/vangelo-del-giorno-e-parola-del-giorno/'+d.split('-').join('/')+'.html'
+ const url='https://www.vaticannews.va/it/vangelo-del-giorno-e-parola-del-giorno/'+d.split('-').join('/')+'.html'
+ $('source').href=url+'#:~:text=Dal%20Vangelo%20secondo'
+ $('commentary').href=url+'#:~:text=Le%20Parole%20dei%20Papi'
+ for(const id of ['source','commentary'])$(id).onclick=e=>{
+ if(A&&typeof A.reader==='function'){e.preventDefault();A.reader(d,id==='commentary')}
+ }
  receive(day,null);$('msg').textContent='Aggiornamento…'
  if(A)return A.read(day)
  try{let r=await fetch('/day/'+d);receive(day,r.ok?await r.json():null)}catch{receive(day,null)}
@@ -60,7 +65,7 @@ $('date').onchange=e=>load(e.target.value)
 $('prev').onclick=()=>{$('date').stepDown();load($('date').value)}
 $('next').onclick=()=>{$('date').stepUp();load($('date').value)}
 $('today').onclick=()=>{page(0);load(now())}
-$('card').onclick=()=>{page(0);$('gospel').open=true;$('gospel').scrollIntoView()}
+$('card').onclick=()=>{page(0);$('gospel').scrollIntoView({block:'center'})}
 function statusText(t){$('result').textContent=t;L.active=t}
 $('result').textContent=L.active||'Avvisi disattivati'
 async function toggle(on){
