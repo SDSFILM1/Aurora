@@ -27,10 +27,10 @@ function render(){
  $('stamp').textContent=$('show').checked?new Date(d+'T12:00').toLocaleDateString('it',{weekday:'long',day:'numeric',month:'long'}):''
  $('card').className=$('theme').value
  $('card').style.setProperty('--size',$('big').checked?'31px':'24px')
- $('quote').textContent=mode==='ref'?data.ref||'Vangelo del giorno':phrases[data.topic>=0?data.topic:tile(d,-1)]+(mode==='long'?' Prenditi un momento per scriverlo.':'')
+ $('quote').textContent=mode==='ref'?data.ref||'Vangelo del giorno':data[mode]||data.ref||'Vangelo del giorno'
  $('picker').hidden=$('theme').value!=='photo'
  background()
- $('ref').textContent=mode==='ref'?'Vatican News':data.ref||'Spunto di Aurora'
+ $('ref').textContent=mode==='ref'?'Vatican News':data.at||data.ref||'Vangelo del giorno'
 }
 for(let id of ['theme','mode','show','big','time']){
  const el=$(id),key=el.type==='checkbox'?'checked':'value'
@@ -40,13 +40,66 @@ for(let id of ['theme','mode','show','big','time']){
 $('pin').hidden=!A
 $('pin').onclick=()=>A.pin()
 $('hint').textContent=A?'Le modifiche valgono per tutti i widget. Puoi ridimensionarli sulla Home.':'Personalizza la scheda dentro Aurora. Su iPhone aggiungi Aurora alla Home dal menu Condividi di Safari.'
+function tomorrow(){
+ let t=new Date();t.setDate(t.getDate()+1);return t.toLocaleDateString('sv-SE')
+}
+function saved(day){try{return JSON.parse(L['daily18'+day]||'{}')}catch{return {}}}
+function stock(){
+ $('stock').textContent=[now(),tomorrow()].map((day,i)=>{
+ const x=saved(day)
+ return (i?'Domani':'Oggi')+' — '+(x.body?(x.pope?'Vangelo e commento offline':'Vangelo offline'):x.pope?'Commento offline':'da scaricare')
+ }).join(' / ')
+}
 function receive(day,x){
+ let prev=saved(day)
+ if(x?.verses?.length){
+ let all=x.verses
+ let parts=all.flatMap(v=>v.text.split(/(?<=[.!?;:,])\s+/).map(text=>({text,at:v.at})))
+ let rank=v=>v.text.length+(/pace|amore|gioia|salvezza|luce|misericordia|fede|speranza|beati|verità/i.test(v.text)?200:0)
+ let pick=n=>parts.filter(v=>v.text.length>=15&&v.text.length<=n).sort((a,b)=>rank(b)-rank(a))[0]||{text:all[0].text.slice(0,n).replace(/\s+\S*$/,'')+'…',at:all[0].at}
+ let q=pick(80),v=all.find(v=>v.at===q.at)
+ x={...x,body:all.map(v=>v.text).join(' '),short:q.text,long:v.text.length<=165?v.text:q.text,at:q.at}
+ }
+ const item={...prev,...x}
+ if(prev.manual){item.pope=prev.pope;item.manual=true}
+ if([now(),tomorrow()].includes(day)&&(item.body||item.pope)){
+ try{L['daily18'+day]=JSON.stringify(item)}catch{}
+ }
+ stock()
  if(day!==d)return
- data=x||JSON.parse(L['reading14'+day]||'{}')
- if(x)L['reading14'+day]=JSON.stringify({ref:x.ref,topic:x.topic})
- $('msg').textContent='Spunto di Aurora per la riflessione. '+(x?'':'Riferimento in aggiornamento. ')
+ data=item
+ $('msg').textContent=item.body?'':x?'Testo non disponibile. Riprova con Oggi.':'In attesa della lettura.'
+ $('full').hidden=!item.body
+ $('edition').textContent=(A?'Vatican News':'Riveduta 1927 · eBible.org')+' — '+(item.ref||'')
+ $('passage').textContent=item.body||''
+ $('popeText').textContent=item.pope||'Commento non ancora salvato per questa data.'
+ $('origin').textContent=item.manual?'Copia personale inserita da te':'Vatican News'
+ $('manual').hidden=!!item.pope||![now(),tomorrow()].includes(day)
+ $('meditate').hidden=!item.body
+ $('thought').textContent=phrases[item.topic>=0?item.topic:5]
  render()
 }
+$('keep').onclick=()=>{let pope=$('pasteComment').value.trim();if(pope){receive(d,{pope,manual:true});$('pasteComment').value=''}}
+function requestDay(day){
+ if(A)return A.read(day)
+ const old=saved(day)
+ if(!old.body)fetch('/day/'+day).then(r=>r.json()).then(x=>receive(day,x)).catch(()=>receive(day,{}))
+ if(!old.pope&&[now(),tomorrow()].includes(day)){
+ fetch('https://www.vaticannews.va/it/vangelo-del-giorno-e-parola-del-giorno/'+day.replaceAll('-','/')+'.html',{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.text()).then(html=>{
+ const plain=html.replace(/<(script|style|footer|nav)\b[^>]*>[\s\S]*?<\/\1>/gi,'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ')
+ const pope=plain.split(/Le parole (?:dei Papi|del Papa|del Santo Padre)/i)[1]?.split(/©|&copy;|La riproduzione in formato/i)[0].trim()
+ if(pope?.length>35&&pope.length<18000){let t=document.createElement('textarea');t.innerHTML=pope;receive(day,{pope:t.value})}
+ }).catch(()=>{})
+ }
+}
+function refreshDays(){
+ const days=new Set([now(),tomorrow(),d])
+ for(const k of Object.keys(L))if(k.startsWith('daily18')&&![now(),tomorrow()].includes(k.slice(7)))L.removeItem(k)
+ for(const day of days)if(day)requestDay(day)
+}
+window.addEventListener('online',refreshDays)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDays()})
+setInterval(()=>{if(!document.hidden&&last!==now()){if(d===last)load(now());else refreshDays();last=now()}},60000)
 async function load(day){
  if(!day)return
  d=day;$('date').value=d;$('note').value=L['note'+d]||''
@@ -56,9 +109,9 @@ async function load(day){
  for(const id of ['source','commentary'])$(id).onclick=e=>{
  if(A&&typeof A.reader==='function'){e.preventDefault();A.reader(d,id==='commentary')}
  }
- receive(day,null);$('msg').textContent='Aggiornamento…'
- if(A)return A.read(day)
- try{let r=await fetch('/day/'+d);receive(day,r.ok?await r.json():null)}catch{receive(day,null)}
+ $('pasteComment').value=''
+ receive(day,null)
+ if(day===now())refreshDays();else requestDay(day)
 }
 $('note').oninput=()=>{L['note'+d]=$('note').value;L['savednote'+d]=Date.now()}
 $('date').onchange=e=>load(e.target.value)

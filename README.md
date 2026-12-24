@@ -6,13 +6,13 @@ Scegli **Android** o **iPhone** per vedere la guida passo passo. Se sei al compu
 
 [Configurazione e gruppi](https://aurora-preghiera-sds.onrender.com/installa#uso) · [Aggiornamenti](https://aurora-preghiera-sds.onrender.com/installa#aggiorna) · [Risoluzione dei problemi](https://aurora-preghiera-sds.onrender.com/installa#help)
 
-**[Scarica Aurora 1.7 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
+**[Scarica Aurora 1.8 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
 
 Android 8 o successivo · APK di prova firmato · Nessun account richiesto
 
 ## Vangelo e note private
 
-Apri la data desiderata. Aurora mostra il riferimento e uno spunto originale. Usa Leggi il Vangelo o Il commento del Papa. Android apre la pagina ufficiale di Vatican News nel lettore interno. Su iPhone e browser si apre una nuova scheda. Se necessario, scorri fino alla sezione desiderata. Il mio pensiero salva sul dispositivo una nota privata per 60 giorni dall’ultima modifica. Le note preesistenti senza data scadono 60 giorni dopo il primo avvio della nuova versione. La pulizia avviene al successivo utilizzo.
+Apri la data desiderata. Il widget mostra un estratto del Vangelo. Apri Vangelo del giorno per leggere il brano e Il commento del Papa per la riflessione. Con internet, Aurora prepara oggi e domani per la lettura offline. Controlla sotto la scheda quali testi sono pronti. Su Android il telefono scarica direttamente da Vatican News per uso personale e riprova in background quando il sistema lo consente. Sul web apri Aurora online ogni giorno. Il Vangelo è nella Riveduta 1927 da eBible.org. Se il browser blocca il commento, apri la fonte, copialo e incollalo nella sezione dedicata per conservarlo sul dispositivo. Il mio pensiero salva sul dispositivo una nota privata per 60 giorni dall’ultima modifica. Le note preesistenti senza data scadono 60 giorni dopo il primo avvio della nuova versione. La pulizia avviene al successivo utilizzo.
 
 ## Widget e foto
 
@@ -38,7 +38,7 @@ I messaggi e le copie segnalate scadono 14 giorni dopo l’invio originale. Le c
 
 Con il consenso facoltativo Aurora conserva localmente l'orario della prima apertura di oggi e dei 14 giorni precedenti. Dopo almeno tre giorni di utilizzo, propone un invito 30 minuti dopo l'orario mediano, soltanto se non hai ancora aperto l'app, al massimo una volta al giorno tra le 8 e le 21. Gli avvisi del mattino si impostano separatamente. Per eliminare la cronologia seleziona Cookie e privacy → Rifiuta. Nessun cookie pubblicitario.
 
-All’apertura Aurora 1.7 mostra un avviso a tutto schermo se è disponibile una nuova versione. Per il controllo manuale, in ⚙ Impostazioni usa **Cerca aggiornamenti**. Se disponibile, premi Installa aggiornamento e conferma in Android. L'app controlla integrità e firma dell'APK. Con la versione 1.2 usa Cerca aggiornamenti in fondo alla schermata. Chi ha la versione 1.0 o 1.1 deve prima installare manualmente la 1.7 senza disinstallare quella precedente.
+All’apertura Aurora 1.8 mostra un avviso a tutto schermo se è disponibile una nuova versione. Per il controllo manuale, in ⚙ Impostazioni usa **Cerca aggiornamenti**. Se disponibile, premi Installa aggiornamento e conferma in Android. L'app controlla integrità e firma dell'APK. Con la versione 1.2 usa Cerca aggiornamenti in fondo alla schermata. Chi ha la versione 1.0 o 1.1 deve prima installare manualmente la 1.8 senza disinstallare quella precedente.
 
 ## iPhone e browser
 
@@ -55,4 +55,10 @@ Aurora è un progetto indipendente, senza affiliazione con la [Santa Sede](https
 
 **SHA-256 dell’APK**
 
-`42EA11623A1A0D39A24830B671012441D3F5DDCADB242D231522B2E4ABC49C50`
+`D51CBDAB6526CFA4B835C17208D771B0E871C24F54D2EF98608237673C30AD4C`
+
+## Perché Aurora?
+
+L’aurora è la prima luce del mattino. Abbiamo scelto questo nome perché il Vangelo accompagni il risveglio, prima degli impegni della giornata. Nel cantico di Zaccaria, Luca racconta di un sole che sorge dall’alto e guida i nostri passi sulla via della pace (Lc 1,78-79).
+
+[Moderazione](https://aurora-preghiera-sds.onrender.com/admin) — Accesso riservato agli amministratori.
