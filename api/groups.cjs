@@ -60,6 +60,7 @@ async function init(){
  await db.query('CREATE TABLE IF NOT EXISTS aurora_sessions(id text primary key,uid text REFERENCES aurora_recovery(uid) ON DELETE CASCADE, expires timestamptz NOT NULL)')
  await db.query('DELETE FROM aurora_sessions WHERE expires<=now()')
  await db.query('CREATE TABLE IF NOT EXISTS aurora_legacy_links(k text primary key REFERENCES circles(k) ON DELETE CASCADE,link text UNIQUE NOT NULL, payload jsonb NOT NULL)')
+ await db.query('CREATE TABLE IF NOT EXISTS aurora_single_grant(slot int primary key check(slot=1), label text, payload jsonb)')
  await clean()
  setInterval(()=>clean().catch(()=>{}),3600000).unref()
 }
@@ -215,10 +216,18 @@ async function issueGrant(b){
  check(!(await db.query('SELECT 1 FROM aurora_recovery WHERE label=$1 OR uid=$2',[label,m.key])).rowCount,'Account già attivo. Usa il PIN personale.')
  let pin
  do{pin=String(crypto.randomInt(100000,1000000))}while(['123456','654321'].includes(pin)||new Set(pin).size<3)
- grants.set(label,{k,id:m.id,uid:m.key,proof:mac(label+':'+pin),until:now()+600000,tries:0})
+ const g={k,id:m.id,uid:m.key,proof:mac(label+':'+pin),tries:0}
+ if(b.single===true){
+ const created=await db.query('INSERT INTO aurora_single_grant(slot,label,payload) VALUES(1,$1,$2) ON CONFLICT DO NOTHING',[label,seal(g,'single:'+label)])
+ check(created.rowCount,'Eccezione già utilizzata.')
+ grants.delete(label)
+ return {pin,name:m.name,single:true}
+ }
+ await db.query('UPDATE aurora_single_grant SET label=NULL,payload=NULL WHERE label=$1',[label])
+ grants.set(label,{...g,until:now()+600000})
  return {pin,name:m.name}
 }
-async function claim(c,b,user,label,lookup,g){
+async function claim(c,b,user,label,lookup,g,persistent=false){
  const fail='Codice non valido o scaduto. Richiedine uno nuovo in Moderazione.'
  if(g.until<=now()||g.tries>=5){grants.delete(label);throw new RangeError(fail)}
  if(g.proof!==lookup||g.device&&g.device!==user){g.tries++;throw new RangeError(fail)}
@@ -228,7 +237,7 @@ async function claim(c,b,user,label,lookup,g){
  check(b.nextPin!==b.pin,'Scegli un PIN diverso dal codice temporaneo.')
  const row=(await c.query('SELECT data FROM circles WHERE k=$1 FOR UPDATE',[g.k])).rows[0];check(row,fail)
  const room=open(row.data,g.k),m=room.members.find(x=>x.id===g.id&&x.key===g.uid&&!x.left&&!x.banned)
- check(m&&mac(alias(m.name))===label&&grants.get(label)===g&&g.until>now(),fail)
+ check(m&&mac(alias(m.name))===label&&(persistent||grants.get(label)===g)&&g.until>now(),fail)
  check(!(await c.query('SELECT 1 FROM aurora_recovery WHERE uid=$1 OR uid=$2',[m.key,user])).rowCount,'Profilo già associato a un account.')
  check(!room.members.some(v=>v.key===user&&v.id!==m.id),'Dispositivo associato a un altro membro.')
  const token=random(32).toLowerCase(),uid=hash(token)
@@ -261,6 +270,22 @@ async function recovery(b,user,ip){
  }
  }
  if(!rows.length){
+ const saved=(await c.query('SELECT payload FROM aurora_single_grant WHERE label=$1 FOR UPDATE',[label])).rows[0]
+ if(saved){
+ check(b.op==='login','Usa Accedi per il recupero del profilo.')
+ const g=open(saved.payload,'single:'+label)
+ const finish=()=>c.query('UPDATE aurora_single_grant SET label=NULL,payload=NULL WHERE label=$1',[label])
+ const save=()=>c.query('UPDATE aurora_single_grant SET payload=$2 WHERE label=$1',[label,seal(g,'single:'+label)])
+ if(g.proof!==lookup||g.device&&g.device!==user){
+ if(++g.tries>=5)await finish();else await save()
+ return {error:'Codice non valido. Verifica il codice con la moderazione.'}
+ }
+ g.device=user
+ if(!b.nextPin){await save();return {changeRequired:true}}
+ const result=await claim(c,b,user,label,lookup,{...g,until:Infinity},true)
+ await finish()
+ return result
+ }
  const grant=grants.get(label)
  if(grant&&grant.until<=now())grants.delete(label)
  if(grants.has(label)){
@@ -397,6 +422,10 @@ async function admin(req,res){
  if(!sid||!(sessions.get(sid)>now()))return res.writeHead(401).end('{"error":"Accedi di nuovo"}')
  if(b.op==='logout'){sessions.delete(sid);res.setHeader('Set-Cookie','__Host-aurora='+cookie+'0');return res.end('{}')}
  if(b.op==='resetAccount')return res.end(JSON.stringify(await issueReset(b)))
+ if(b.op==='revokeSingle'){
+ await db.query('UPDATE aurora_single_grant SET label=NULL,payload=NULL WHERE slot=1')
+ return res.end('{"revoked":true}')
+ }
  if(b.op==='recoverMember')return res.end(JSON.stringify(await issueGrant(b)))
  if(b.op==='ban'||b.op==='restore')await transaction(async c=>{
  let k=str(b.k,64),row=(await c.query('SELECT data FROM circles WHERE k=$1 FOR UPDATE',[k])).rows[0];check(row)
@@ -419,7 +448,8 @@ async function admin(req,res){
  return {id,name,banned,registered:!!profile}
  }),reports:g.reports.map(({id,at,date,messages})=>({id,at,date,messages}))}
  })
- res.end(JSON.stringify({rooms,accounts:[...accounts.values()]}))
+ const one=(await db.query('SELECT label FROM aurora_single_grant WHERE slot=1')).rows[0]
+ res.end(JSON.stringify({rooms,accounts:[...accounts.values()],single:!one?'unused':one.label?'active':'used'}))
  }catch(e){res.end(JSON.stringify({error:e instanceof RangeError?e.message:'Operazione non riuscita'}))}
 }
 module.exports={init,group,admin,change,prune,seal,open}
