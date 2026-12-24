@@ -6,7 +6,7 @@ Scegli **Android** o **iPhone** per vedere la guida passo passo. Se sei al compu
 
 [Configurazione e gruppi](https://aurora-preghiera-sds.onrender.com/installa#uso) · [Aggiornamenti](https://aurora-preghiera-sds.onrender.com/installa#aggiorna) · [Risoluzione dei problemi](https://aurora-preghiera-sds.onrender.com/installa#help)
 
-**[Scarica Aurora 1.6 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
+**[Scarica Aurora 1.7 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
 
 Android 8 o successivo · APK di prova firmato · Nessun account richiesto
 
@@ -16,7 +16,7 @@ Apri la data desiderata. Aurora mostra il riferimento e uno spunto originale. Us
 
 ## Widget e foto
 
-In ⚙ Impostazioni → Widget scegli Fisso giorno, Fisso notte, Automatico o Carica foto. Automatico alterna 12 scene generate con IA in base a data e tema. Puoi regolare zoom e posizione della tua foto e premere Usa ritaglio. La foto rimane sul dispositivo. Su Android scegli Aggiungi alla Home. Su iPhone la scheda è interna alla web app.
+In ⚙ Impostazioni → Widget scegli Fisso giorno, Fisso notte, Automatico o Carica foto. In Automatico trovi le miniature e il pulsante Aggiorna sfondo. Automatico alterna 12 scene generate con IA in base a data e tema. Puoi regolare zoom e posizione della tua foto e premere Usa ritaglio. La foto rimane sul dispositivo. Su Android scegli Aggiungi alla Home. Su iPhone la scheda è interna alla web app.
 
 ## Crea o raggiungi una chat
 
@@ -38,7 +38,7 @@ I messaggi e le copie segnalate scadono 14 giorni dopo l’invio originale. Le c
 
 Con il consenso facoltativo Aurora conserva localmente l'orario della prima apertura di oggi e dei 14 giorni precedenti. Dopo almeno tre giorni di utilizzo, propone un invito 30 minuti dopo l'orario mediano, soltanto se non hai ancora aperto l'app, al massimo una volta al giorno tra le 8 e le 21. Gli avvisi del mattino si impostano separatamente. Per eliminare la cronologia seleziona Cookie e privacy → Rifiuta. Nessun cookie pubblicitario.
 
-All’apertura Aurora 1.6 mostra un avviso a tutto schermo se è disponibile una nuova versione. Per il controllo manuale, in ⚙ Impostazioni usa **Cerca aggiornamenti**. Se disponibile, premi Installa aggiornamento e conferma in Android. L'app controlla integrità e firma dell'APK. Con la versione 1.2 usa Cerca aggiornamenti in fondo alla schermata. Chi ha la versione 1.0 o 1.1 deve prima installare manualmente la 1.6 senza disinstallare quella precedente.
+All’apertura Aurora 1.7 mostra un avviso a tutto schermo se è disponibile una nuova versione. Per il controllo manuale, in ⚙ Impostazioni usa **Cerca aggiornamenti**. Se disponibile, premi Installa aggiornamento e conferma in Android. L'app controlla integrità e firma dell'APK. Con la versione 1.2 usa Cerca aggiornamenti in fondo alla schermata. Chi ha la versione 1.0 o 1.1 deve prima installare manualmente la 1.7 senza disinstallare quella precedente.
 
 ## iPhone e browser
 
@@ -55,4 +55,4 @@ Aurora è un progetto indipendente, senza affiliazione con la [Santa Sede](https
 
 **SHA-256 dell’APK**
 
-`B2E633D87189786C6E913138D6F34E2E75E7E3901CAA0B4A1A1F179B66E6CD7B`
+`42EA11623A1A0D39A24830B671012441D3F5DDCADB242D231522B2E4ABC49C50`

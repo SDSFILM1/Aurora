@@ -1,23 +1,47 @@
 const phrases=["In quale tempesta posso offrire una mano oggi?","Trova un momento di silenzio per chi ti sta a cuore.","Quale piccolo gesto di condivisione posso fare oggi?","Quale luce posso portare a chi si sente solo?","Chi rischia di restare indietro nel mio cammino?","Quale parola della lettura posso mettere in pratica?","A chi posso alleggerire un peso oggi?","Qual è il primo passo per andare incontro a qualcuno?","Quale bene posso coltivare con pazienza?","A chi posso offrire un gesto di pace?","Per quale piccola cosa posso dire grazie oggi?","Dove posso ricominciare con speranza?"]
-const atlas=new Image(),picture=new Image()
+const picture=new Image(),atlas=new Image()
+const scenicNames=['La barca','Gli ulivi','Il pane','La notte stellata','Il gregge','La lampada','La croce','Il cammino','La vigna','La colomba','I gigli','Il giardino']
 function tile(day,t){
  const n=Math.floor(Date.parse(day+'T00:00:00Z')/86400000)
- let index=t>=0&&t<12?t:Math.floor(n/2)%12
- return (((index%6+6)%6)*2+((n%2+2)%2))
+ const index=Number.isInteger(t)&&t>=0&&t<12?t:0
+ return ((n+2*index)%12+12)%12
 }
+let scenePath='scene.jpg'
+function paintScene(el,n){
+ el.style.backgroundImage='url("'+scenePath+'")'
+ el.style.backgroundSize='300% 400%'
+ el.style.backgroundPosition=(n%3*50)+'% '+(Math.floor(n/3)*100/3)+'%'
+}
+const miniatures=scenicNames.map((name,i)=>{
+ const el=document.createElement('span')
+ el.title=name;el.setAttribute('role','img');el.setAttribute('aria-label',name)
+ paintScene(el,i);$('sceneGrid').append(el);return el
+})
 function background(){
- const m=$('theme').value,custom=m==='photo'&&L.crop14,card=$('card')
+ const m=$('theme').value,custom=m==='photo'&&L.crop14,card=$('card'),layer=$('sceneLayer')
  card.classList.toggle('photo',m==='auto'||!!custom)
- if(m!=='auto'&&!custom){card.style.backgroundImage='';return}
- let url=custom
- if(!url&&atlas.naturalWidth){
- let n=tile(d,data.topic),c=document.createElement('canvas');c.width=512;c.height=256
- c.getContext('2d').drawImage(atlas,n%3*512+6,Math.floor(n/3)*256+6,500,244,0,0,512,256)
- url=c.toDataURL('image/jpeg',.84)
- }
- card.style.backgroundImage=url?'linear-gradient(#071c29a8,#071c29b8),url('+url+')':'linear-gradient(#23444d,#263743)'
+ $('gallery').hidden=m!=='auto'
+ if(m==='auto'){
+ const n=tile(d,data.topic)
+ paintScene(layer,n)
+ $('sceneName').textContent='Sfondo della data scelta — '+scenicNames[n]
+ miniatures.forEach((v,i)=>v.classList.toggle('selected',n===i))
+ }else if(custom){
+ layer.style.backgroundImage='url("'+custom+'")'
+ layer.style.backgroundSize='cover';layer.style.backgroundPosition='center'
+ }else layer.style.backgroundImage='none'
 }
-atlas.onload=()=>{if(d)background()};atlas.src='scene.jpg'
+atlas.onload=()=>{$('sceneStatus').textContent='';if(d)background()}
+atlas.onerror=()=>{$('sceneStatus').textContent='Immagini non disponibili. Premi Aggiorna sfondo per riprovare.'}
+atlas.src=scenePath
+function syncWidget(){
+ if(A)A.style($('theme').value,$('mode').value,$('show').checked,$('big').checked)
+}
+$('syncScene').onclick=()=>{
+ if(!A)scenePath='scene.jpg?refresh='+Date.now()
+ miniatures.forEach(paintScene);atlas.src=scenePath
+ background();syncWidget();$('card').scrollIntoView({block:'center'})
+}
 function crop(){
  const box=$('crop'),ctx=box.getContext('2d'),w=picture.naturalWidth,h=picture.naturalHeight
  if(!w)return
@@ -53,3 +77,4 @@ clearOld();setInterval(clearOld,3600000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)clearOld()})
 
 load(now())
+syncWidget()
