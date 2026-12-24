@@ -1,0 +1,43 @@
+<!doctype html><html lang=it><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content="noindex,nofollow"><title>Aurora | Moderazione</title>
+<style>body{font:16px/1.5 system-ui;color:#183e40;background:#f6f5ee;max-width:900px;margin:6vh auto;padding:16px}h1,h2{font:normal 32px Georgia}input,button,article,form,details{font:inherit;padding:12px;border:0;border-radius:14px;background:white;margin:6px 0;overflow-wrap:anywhere}button{background:#15494b;color:white;cursor:pointer;margin-right:8px}article{border-left:4px solid #d88a55;padding:20px}form{max-width:380px;padding:24px}input{display:block;width:100%;box-sizing:border-box;background:#f2f0e9}details div{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #eee}summary{cursor:pointer;font-weight:600}p{white-space:pre-wrap}#err{color:#8f3728}small{font-weight:bold;letter-spacing:2px}</style>
+<small>AURORA / AREA RISERVATA</small><h1>Moderazione</h1>
+<form id=login><label>Utente<input autocomplete=username required id=user></label><label>Password<input type=password id=pass autocomplete=current-password required></label><button>Accedi</button></form>
+<p id=err role=status></p><main hidden id=panel><button id=refresh>Aggiorna</button><button id=exit>Esci</button><h2 id=count></h2><p>Solo i messaggi presenti al momento della segnalazione per la data indicata. Le note private non sono accessibili.</p><section id=cases></section><h2>Gruppi e membri</h2><section id=people></section></main>
+<script>
+const $=i=>document.getElementById(i)
+let expiry
+function clearPanel(){$('cases').replaceChildren();$('people').replaceChildren();$('panel').hidden=true;$('login').hidden=false}
+function add(parent,tag,text){let e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+async function request(op,extra={}){
+ $('err').textContent=''
+ try{let r=await fetch('/moderate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...extra})})
+ let x=await r.json()
+ if(r.status===401||op==='logout'){clearPanel();return}
+ if(x.error)throw Error(x.error)
+ clearPanel();$('login').hidden=true;$('panel').hidden=false
+ if(op==='login')expiry=setTimeout(clearPanel,1800000)
+ let reports=[]
+ for(let room of x.rooms){
+ let box=add($('people'),'details','');add(box,'summary',room.name+' ('+room.members.length+')')
+ for(let m of room.members){
+ let row=add(box,'div','');add(row,'span',m.name+(m.banned?' • sospeso':''))
+ let btn=add(row,'button',m.banned?'Riammetti':'Sospendi')
+ btn.onclick=()=>{if(confirm(btn.textContent+' '+m.name+' nel gruppo '+room.name+'?'))request(m.banned?'restore':'ban',{k:room.k,id:m.id})}
+ }
+ for(let r of room.reports)reports.push({...r,room})
+ }
+ $('count').textContent='Segnalazioni attive ('+reports.length+')'
+ for(let r of reports.sort((a,b)=>b.at-a.at)){
+ let c=add($('cases'),'article','')
+ add(c,'strong',r.room.name+' — '+new Date(r.at).toLocaleString('it'))
+ add(c,'p','Vangelo del '+new Date(r.date+'T12:00').toLocaleDateString('it'))
+ for(let p of r.messages)add(c,'p',(r.room.members.find(m=>m.id===p.author)?.name||'Ex membro')+' • '+new Date(p.at).toLocaleTimeString('it')+'\n'+p.text)
+ if(!r.messages.length)add(c,'p','Messaggi scaduti o rimossi.')
+ }
+ }catch(e){$('err').textContent=e.message}
+}
+$('login').onsubmit=e=>{e.preventDefault();request('login',{user:$('user').value,pass:$('pass').value});$('pass').value=''}
+$('refresh').onclick=()=>request('list')
+$('exit').onclick=()=>{clearTimeout(expiry);clearPanel();request('logout')}
+window.onpagehide=clearPanel
+</script></html>

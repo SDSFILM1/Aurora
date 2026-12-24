@@ -1,4 +1,5 @@
-self.onpush=e=>e.waitUntil(self.registration.showNotification('Aurora · Vangelo del giorno',{body:e.data.text(),icon:'/icon.png',tag:'vangelo'}))
-self.onnotificationclick=e=>{e.notification.close();e.waitUntil(clients.openWindow('/'))}
-self.oninstall=e=>e.waitUntil(caches.open('aurora1').then(c=>c.addAll(['/','/app.js','/social.js','/icon.png','/app.webmanifest'])))
+self.onpush=e=>{let b=e.data.text(),chat;try{chat=JSON.parse(b)}catch{}e.waitUntil(self.registration.showNotification(chat?'Aurora • Gruppi':'Aurora • Vangelo del giorno',{body:chat?'Hai un nuovo messaggio in un gruppo.':b,tag:chat?chat.tag:'vangelo',icon:'/icon.png',data:{chat:!!chat}}))}
+self.onnotificationclick=e=>{e.notification.close();e.waitUntil(clients.openWindow(e.notification.data?.chat?'/#gruppi':'/'))}
+self.oninstall=e=>e.waitUntil(caches.open('aurora14').then(c=>c.addAll(['/','/app.js','/social.js','/visual.js','/scene.jpg','/icon.png','/app.webmanifest'])).then(()=>self.skipWaiting()))
+self.onactivate=e=>e.waitUntil(caches.delete('aurora1').then(()=>clients.claim()))
 self.onfetch=e=>{if(e.request.method==='GET')e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))}

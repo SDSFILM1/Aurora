@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id), A=window.Android, L=localStorage
 const now=()=>new Date().toLocaleDateString('sv-SE')
 let d,data={},buttons=document.querySelectorAll('nav button')
+if(!L.theme||L.theme==='"sage"')L.theme='"auto"'
 function page(i){
  buttons.forEach((b,j)=>b.classList.toggle('on',i===[0,3][j]))
  const config=i===1||i===2
@@ -26,8 +27,10 @@ function render(){
  $('stamp').textContent=$('show').checked?new Date(d+'T12:00').toLocaleDateString('it',{weekday:'long',day:'numeric',month:'long'}):''
  $('card').className=$('theme').value
  $('card').style.setProperty('--size',$('big').checked?'31px':'24px')
- $('quote').textContent=data[mode]||data.ref||'Vangelo del giorno'
- $('ref').textContent=mode==='ref'?'Vatican News':data.ref||''
+ $('quote').textContent=mode==='ref'?data.ref||'Vangelo del giorno':phrases[data.topic>=0?data.topic:tile(d,-1)]+(mode==='long'?' Prenditi un momento per scriverlo.':'')
+ $('picker').hidden=$('theme').value!=='photo'
+ background()
+ $('ref').textContent=mode==='ref'?'Vatican News':data.ref||'Spunto di Aurora'
 }
 for(let id of ['theme','mode','show','big','time']){
  const el=$(id),key=el.type==='checkbox'?'checked':'value'
@@ -39,11 +42,9 @@ $('pin').onclick=()=>A.pin()
 $('hint').textContent=A?'Le modifiche valgono per tutti i widget. Puoi ridimensionarli sulla Home.':'Personalizza la scheda dentro Aurora. Su iPhone aggiungi Aurora alla Home dal menu Condividi di Safari.'
 function receive(day,x){
  if(day!==d)return
- data=x||JSON.parse(L[d]||'{}')
- if(x)L[d]=JSON.stringify(x)
- $('body').textContent=data.body||'Apri Vatican News per leggere il testo.'
- $('pope').textContent=data.pope||'Consulta il commento su Vatican News.'
- $('msg').textContent=x?'Vatican News · Tocca la frase per leggere':data.body?'Copia salvata':'Lettura non disponibile. Riprova con Oggi o apri la fonte.'
+ data=x||JSON.parse(L['reading14'+day]||'{}')
+ if(x)L['reading14'+day]=JSON.stringify({ref:x.ref,topic:x.topic})
+ $('msg').textContent='Spunto di Aurora per la riflessione. '+(x?'':'Riferimento in aggiornamento. ')
  render()
 }
 async function load(day){
@@ -54,7 +55,7 @@ async function load(day){
  if(A)return A.read(day)
  try{let r=await fetch('/day/'+d);receive(day,r.ok?await r.json():null)}catch{receive(day,null)}
 }
-$('note').oninput=()=>L['note'+d]=$('note').value
+$('note').oninput=()=>{L['note'+d]=$('note').value;L['savednote'+d]=Date.now()}
 $('date').onchange=e=>load(e.target.value)
 $('prev').onclick=()=>{$('date').stepDown();load($('date').value)}
 $('next').onclick=()=>{$('date').stepUp();load($('date').value)}
@@ -74,7 +75,7 @@ async function toggle(on){
  if(s){
  let r=await fetch('/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s,time:on?time:'',zone:Intl.DateTimeFormat().resolvedOptions().timeZone})})
  if(!r.ok)throw Error()
- if(!on)await s.unsubscribe()
+ 
  }
  statusText(on?'Attivi alle '+time:'Avvisi disattivati')
  }catch{$('result').textContent='Modifica non riuscita. Verifica installazione sulla Home, permessi e connessione al server.'}
@@ -83,6 +84,4 @@ $('enable').onclick=()=>toggle(true);$('disable').onclick=()=>toggle(false)
 if(!A&&navigator.serviceWorker)navigator.serviceWorker.register('/sw.js')
 let last=now()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&last!==now()){if(d===last)load(now());last=now()}})
-load(now())
-
 if(A){$('test').hidden=false;$('test').onclick=()=>{A.test();$('result').textContent='Prova richiesta. Controlla che le notifiche siano abilitate.'}}

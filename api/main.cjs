@@ -23,19 +23,21 @@ async function day(d){
  if(pos<0)throw Error('Lettura')
  const [body,comment='']=txt.slice(pos).split('@@')
  const ref=body.match(/(?:Mt|Mc|Lc|Gv)\.?\s*\d+\s*,\s*[0-9a-d.,;– -]+/)?.[0]||body.split('\n')[0]
- let line=body.slice(body.indexOf(ref)+ref.length).trim().replace(/\s+/g,' ')
- if(line.length<20)throw Error('Brano')
- let good=x=>x.length>=24&&x.length<=85&&/^[A-ZÀ-Ú]/.test(x)&&!/^In quel/.test(x)&&!x.endsWith(':')
- let q=line.split(/[«»]|(?<=[.!?]) /).map(x=>x.trim()).find(good)||line.split(/[«»;:,]|(?<=[.!?]) /).map(x=>x.trim()).find(good)
- let x={body,ref,pope:comment.trim().replace(/^Le parole dei papi/i,'').trim(),short:q||line.slice(0,85)+(line.length>85?'…':''),long:line.slice(0,220)+(line.length>220?'…':'')}
+ const themes=[/barca|pescator|lago|mare/i,/uliv|oliv/i,/pane|mangi|fame/i,/nascita|betlemme|stella|mangiatoia/i,/pastore|pecor|gregge/i,/lampad|scrittur|luce/i,/croce|crocif/i,/cammin|strada|seguimi/i,/vigna|tralci|frutt/i,/spirito|colomba|battesim/i,/gigli|fiore|semin/i,/risort|sepolcro|risuscit/i]
+ const topic=themes.findIndex(re=>re.test(body))
+ const x={ref:/^(Mt|Mc|Lc|Gv)\.?\s*\d/.test(ref)?ref.trim().slice(0,40):'Vangelo del giorno',topic}
  if(cache.size>=90)cache.delete(cache.keys().next().value)
  cache.set(d,x);return x
 }
-const files={'/':'text/html; charset=utf-8','/app.js':'text/javascript; charset=utf-8','/social.js':'text/javascript; charset=utf-8','/sw.js':'text/javascript; charset=utf-8','/app.webmanifest':'application/manifest+json','/icon.png':'image/png'}
+const files={'/scene.jpg':'image/jpeg','/visual.js':'text/javascript; charset=utf-8','/':'text/html; charset=utf-8','/app.js':'text/javascript; charset=utf-8','/social.js':'text/javascript; charset=utf-8','/sw.js':'text/javascript; charset=utf-8','/app.webmanifest':'application/manifest+json','/icon.png':'image/png'}
 setup().then(()=>http.createServer(async(req,res)=>{
  try{
  let u=req.url.split('?')[0]
  if(u==='/installa'||u==='/installa/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(fs.readFileSync('web/installa.html'))}
+ if(u==='/admin'||u==='/admin/'){
+ res.setHeader('Cache-Control','no-store');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Content-Type','text/html; charset=utf-8')
+ return res.end(fs.readFileSync('admin.html'))}
+ if(u==='/moderate')return require('./groups.cjs').admin(req,res)
  if(u==='/health')return res.end('Aurora OK')
  if(u==='/group')return require('./groups.cjs').group(req,res)
  if(Object.hasOwn(files,u)){res.setHeader('Content-Type',files[u]);return res.end(fs.readFileSync('web'+(u==='/'?'/index.html':u)))}
@@ -60,7 +62,7 @@ setInterval(async()=>{
  let [d,t]=new Date().toLocaleString('sv-SE',{timeZone:v.zone}).split(' ')
  if(t.slice(0,5)!==v.time||v.last===d)continue
  let x=await day(d).catch(()=>null)
- try{await push.sendNotification(v.s,x?x.short+' · '+x.ref:'Apri il Vangelo di oggi',{TTL:3600,timeout:10000});v.last=d;await save()}
+ try{await push.sendNotification(v.s,x?'Apri la lettura di oggi — '+x.ref:'Apri il Vangelo di oggi',{TTL:3600,timeout:10000});v.last=d;await save()}
  catch(e){if([404,410].includes(e.statusCode)){delete subs[id];await save()}}
  }}catch{}finally{busy=false}
 },20000)

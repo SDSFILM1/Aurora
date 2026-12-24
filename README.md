@@ -6,34 +6,39 @@ Scegli **Android** o **iPhone** per vedere la guida passo passo. Se sei al compu
 
 [Configurazione e gruppi](https://aurora-preghiera-sds.onrender.com/installa#uso) · [Aggiornamenti](https://aurora-preghiera-sds.onrender.com/installa#aggiorna) · [Risoluzione dei problemi](https://aurora-preghiera-sds.onrender.com/installa#help)
 
-**[Scarica Aurora 1.3 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
+**[Scarica Aurora 1.4 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
 
 Android 8 o successivo · APK di prova firmato · Nessun account richiesto
 
-Sulla Home trovi il giorno in grande e una breve frase del Vangelo su uno sfondo con sole e colline. Tocca il widget o la notifica per aprire Aurora, leggere il brano, approfondire con il commento dei Papi e annotare un pensiero per la giornata.
+## Vangelo e note private
 
-## Come iniziare
+Apri la data desiderata. Aurora mostra il riferimento e uno spunto originale. Tocca il collegamento per leggere il testo e il commento direttamente su Vatican News. Il mio pensiero salva sul dispositivo una nota privata per 60 giorni dall’ultima modifica. Le note preesistenti senza data scadono 60 giorni dopo il primo avvio della nuova versione. La pulizia avviene al successivo utilizzo.
 
-1. Apri il link di download sul telefono e tocca Aurora.apk. Se richiesto, consenti l'installazione da questa fonte solo per il tempo necessario. Puoi revocare il permesso dopo l'installazione.
-2. In **⚙ Impostazioni → Widget** scegli lo sfondo illustrato Alba, Salvia o Notte, frase breve, frase estesa o solo riferimento. Regola data e dimensione del testo, poi premi **Aggiungi alla Home**. In alternativa tieni premuta la Home e seleziona Widget → Aurora. Tutte le copie condividono le impostazioni.
-3. In **⚙ Impostazioni → Notifiche** scegli l'orario, premi **Attiva o aggiorna** e autorizza le notifiche. Usa **Prova ora** per controllare la visualizzazione. Android può ritardare la consegna per risparmiare batteria.
-4. In **Vangelo** tocca la frase per espandere il testo, usa le frecce per cambiare giorno e apri **Il mio pensiero** per scrivere una nota.
+## Widget e foto
 
-## Fonte e privacy
+In ⚙ Impostazioni → Widget scegli Fisso giorno, Fisso notte, Automatico o Carica foto. Automatico alterna 12 scene generate con IA in base a data e tema. Puoi regolare zoom e posizione della tua foto e premere Usa ritaglio. La foto rimane sul dispositivo. Su Android scegli Aggiungi alla Home. Su iPhone la scheda è interna alla web app.
 
-La prima lettura di ogni data richiede Internet. Se la fonte non risponde o cambia formato, apri il collegamento a Vatican News. Il widget potrebbe aggiornarsi in ritardo. Su Android le letture salvate, le note e le impostazioni rimangono sul telefono. Disinstallare l'app cancella i dati locali.
+## Crea o raggiungi una chat
 
-## Gruppi di preghiera
+In Gruppi tocca +, scegli Crea gruppo o Entra, indica nome e cognome e leggi il patto. Per entrare devi accettare il patto e acconsentire al trattamento di dati anche religiosi per partecipazione e moderazione. Solo il creatore può modificare nome e descrizione. Tocca il titolo per vedere i membri e copiare il codice. Chi ha il codice può entrare e leggere lo storico. Condividilo solo privatamente.
 
-Apri Gruppi e inserisci nome e cognome. Crea un gruppo e invia privatamente il codice di 12 caratteri, oppure entra con il codice ricevuto. Chi lo possiede può entrare e leggere anche i messaggi precedenti. I nomi sono dichiarati dai partecipanti e non verificati. Non pubblicare il codice.
+## Scrivi e scegli le notifiche
 
-Per ogni data puoi condividere un pensiero, modificarlo o eliminarlo e reagire ai messaggi degli altri. Gli appunti personali restano separati. Nome e cognome, contributi e reazioni sono salvati online su Render e Neon in Europa e possono rivelare convinzioni religiose. Usa **Esci e cancella** prima di cancellare i dati dell'app o di cambiare telefono. Accesso e facoltà di modifica sono legati al singolo dispositivo. Non è previsto il recupero del profilo.
+Seleziona il gruppo e la data del Vangelo. Premi ↑ per inviare un messaggio, Modifica e ✓ per salvarne una revisione. Puoi reagire ai messaggi altrui. In Info e membri attiva o disattiva gli avvisi per ciascuna chat. Su Android il controllo è periodico, indicativamente ogni 30 minuti. Può subire ritardi. Su iPhone apri l’app dalla Home e consenti le notifiche.
+
+## Patto di rispetto e segnalazioni
+
+Non pubblicare dati personali o contenuti offensivi. Segnala chiede conferma, inserisce un avviso anonimo in chat e rende visibili all’amministratore i messaggi di quel gruppo per la data scelta al momento della segnalazione. Gli iscritti sono visibili all’amministratore. Le sospensioni valgono nel singolo gruppo e riguardano il profilo del dispositivo. L’amministratore può riammetterlo. Non vengono inviate email.
+
+## Conservazione e sicurezza
+
+I messaggi e le copie segnalate scadono 14 giorni dopo l’invio originale. Le copie segnalate possono rimanere visibili all’amministratore anche dopo modifiche o eliminazioni fino alla scadenza. La pulizia del database avviene periodicamente quando il servizio è attivo. I dati dei gruppi sono cifrati sul server, senza cifratura end-to-end. Prima di cambiare dispositivo usa Esci e cancella se vuoi rimuovere i tuoi contributi. Non è previsto il recupero del profilo. Le note private non sono accessibili all’amministratore. Consulta Cookie e privacy per i dettagli.
 
 ## Promemoria e aggiornamenti Android
 
 Con il consenso facoltativo Aurora conserva localmente l'orario della prima apertura di oggi e dei 14 giorni precedenti. Dopo almeno tre giorni di utilizzo, propone un invito 30 minuti dopo l'orario mediano, soltanto se non hai ancora aperto l'app, al massimo una volta al giorno tra le 8 e le 21. Gli avvisi del mattino si impostano separatamente. Per eliminare la cronologia seleziona Cookie e privacy → Rifiuta. Nessun cookie pubblicitario.
 
-All’apertura Aurora 1.3 ti avvisa se è disponibile una nuova versione. Per il controllo manuale, in ⚙ Impostazioni usa **Cerca aggiornamenti**. Se disponibile, premi Installa aggiornamento e conferma in Android. L'app controlla integrità e firma dell'APK. Con la versione 1.2 usa Cerca aggiornamenti in fondo alla schermata. Chi ha la versione 1.0 o 1.1 deve prima installare manualmente la 1.3 senza disinstallare quella precedente.
+All’apertura Aurora 1.4 ti avvisa se è disponibile una nuova versione. Per il controllo manuale, in ⚙ Impostazioni usa **Cerca aggiornamenti**. Se disponibile, premi Installa aggiornamento e conferma in Android. L'app controlla integrità e firma dell'APK. Con la versione 1.2 usa Cerca aggiornamenti in fondo alla schermata. Chi ha la versione 1.0 o 1.1 deve prima installare manualmente la 1.4 senza disinstallare quella precedente.
 
 ## iPhone e browser
 
@@ -41,13 +46,13 @@ All’apertura Aurora 1.3 ti avvisa se è disponibile una nuova versione. Per il
 
 ## Crediti
 
-- **Ste (ste)** ha ideato Aurora e scelto le funzionalità.
-- **[ChatGPT di OpenAI](https://chatgpt.com/)** ha assistito nella progettazione, nello sviluppo e nella documentazione.
-- **[Vatican News](https://www.vaticannews.va/it/vangelo-del-giorno-e-parola-del-giorno.html)** è la fonte dei testi evangelici e dei commenti dei Papi. La frase viene estratta automaticamente e può essere abbreviata.
+- **S** ha ideato Aurora e scelto le funzionalità.
+- **ChatGPT di OpenAI** ha assistito nella progettazione, nello sviluppo e nella documentazione.
+- **[Vatican News](https://www.vaticannews.va/it/vangelo-del-giorno-e-parola-del-giorno.html)** è la fonte dei testi evangelici e dei commenti dei Papi. Aurora propone spunti originali e rimanda al sito ufficiale per la lettura.
 - **[GitHub](https://github.com/SDSFILM1/Aurora)** ospita il progetto e il download.
 
 Aurora è un progetto indipendente, senza affiliazione con la [Santa Sede](https://www.vatican.va/). I diritti dei contenuti appartengono ai rispettivi titolari.
 
 **SHA-256 dell’APK**
 
-`345C70FCB3A00787785B3E4E4241058EB96F5E1CFCDE7FA279F982A363D3CFA1`
+`C4BE3D5F01FB5965DBC215557BE30E1139EDBA0E279DEFC0C61F72F7C1CA3F76`

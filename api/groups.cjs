@@ -1,61 +1,200 @@
-const {Pool}=require('pg'),crypto=require('node:crypto')
+'use strict'
+const {Pool}=require('pg'),crypto=require('node:crypto'),push=require('web-push')
 const db=new Pool({connectionString:process.env.DATABASE_URL,max:4,connectionTimeoutMillis:10000})
 db.on('error',()=>{})
-const random=()=>crypto.randomBytes(6).toString('hex').toUpperCase()
+const key=Buffer.from(process.env.GROUP_KEY||'','hex')
+const random=(n=6)=>crypto.randomBytes(n).toString('hex').toUpperCase()
 const hash=x=>crypto.createHash('sha256').update(x).digest('hex')
-const rates=new Map()
-setInterval(()=>rates.clear(),60000).unref()
-function check(b,m='Dati non validi'){if(!b)throw new RangeError(m)}
-function change(g,b,key){
- const {op,date,text,id,emoji}=b
- check(/^\d{4}-\d\d-\d\d$/.test(date)&&typeof date==='string')
- let me=g.members.find(m=>m.key===key)
+const now=()=>Date.now(),ttl=14*86400000
+function seal(g,k){
+ const iv=crypto.randomBytes(12),c=crypto.createCipheriv('aes-256-gcm',key,iv)
+ c.setAAD(Buffer.from(k))
+ return {box:Buffer.concat([iv,c.update(JSON.stringify(g),'utf8'),c.final(),c.getAuthTag()]).toString('base64')}
+}
+function open(obj,k){
+ if(!obj.box){
+ obj.name='Gruppo '+k.slice(0,5);obj.description='';obj.owner=obj.members[0]?.id;obj.reports=[]
+ for(let p of obj.posts){p.votes=p.votes||{};p.at=Math.min(now(),Date.parse(p.date+'T12:00:00Z')||now())}
+ return obj
+ }
+ let b=Buffer.from(obj.box,'base64'),d=crypto.createDecipheriv('aes-256-gcm',key,b.subarray(0,12))
+ d.setAAD(Buffer.from(k));d.setAuthTag(b.subarray(-16))
+ return JSON.parse(Buffer.concat([d.update(b.subarray(12,-16)),d.final()]).toString('utf8'))
+}
+function prune(g){
+ const fresh=p=>p.at>now()-ttl
+ g.posts=g.posts.filter(fresh);g.reports=g.reports.filter(fresh)
+ for(let r of g.reports)r.messages=r.messages.filter(fresh)
+}
+const recent=new Map()
+function keep(k,revision,data){
+ if(recent.size>=64)recent.delete(recent.keys().next().value)
+ if(data.box.length<500000)recent.set(k,{revision,data,at:now()})
+}
+setInterval(()=>{for(let [k,item] of recent)if(item.at<now()-600000)recent.delete(k)},60000).unref()
+async function write(c,k,g){
+ if(!g.members.length)return c.query('DELETE FROM circles WHERE k=$1',[k])
+ const expiry=[...g.posts,...g.reports].reduce((t,p)=>Math.min(t,p.at+ttl),Infinity)
+ const data=seal(g,k)
+ const result=await c.query('UPDATE circles SET data=$2,expires=$3,changed=$4 WHERE k=$1 RETURNING xmin::text AS rev',[k,data,isFinite(expiry)?new Date(expiry):null,g.changed||0])
+ if(result.rows[0])keep(k,result.rows[0].rev,data)
+}
+async function transaction(fn){
+ const c=await db.connect()
+ try{await c.query('BEGIN');const value=await fn(c);await c.query('COMMIT');return value}
+ catch(e){await c.query('ROLLBACK').catch(()=>{});throw e}finally{c.release()}
+}
+async function clean(){
+ await transaction(async c=>{
+ for(const {k,data} of (await c.query("SELECT k,data FROM circles WHERE expires<=now() OR NOT(data ? 'box') FOR UPDATE SKIP LOCKED")).rows){
+ let g=open(data,k);prune(g);await write(c,k,g)
+ }})
+}
+async function init(){
+ if(key.length!==32||!process.env.ADMIN_HASH)throw Error('Missing configuration')
+ await db.query('CREATE TABLE IF NOT EXISTS circles(k text primary key,data jsonb not null)')
+ await db.query('ALTER TABLE circles ADD COLUMN IF NOT EXISTS expires timestamptz, ADD COLUMN IF NOT EXISTS changed bigint DEFAULT 0')
+ await db.query('CREATE INDEX IF NOT EXISTS circles_expiry ON circles(expires)')
+ await clean()
+ setInterval(()=>clean().catch(()=>{}),3600000).unref()
+}
+const limits=new Map(),sessions=new Map()
+setInterval(()=>{limits.clear();for(const [k,t] of sessions)if(t<now())sessions.delete(k)},60000).unref()
+function check(v,m='Dati non validi'){if(!v)throw new RangeError(m)}
+function str(v,max,required=true){check(typeof v==='string'&&v.length<=max&&(!required||v.trim()),'Verifica i campi obbligatori e la lunghezza.');return v.trim()}
+function sub(s){
+ const u=new URL(s.endpoint)
+ check(u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&['web.push.apple.com','fcm.googleapis.com','updates.push.services.mozilla.com'].includes(u.hostname))
+ return {endpoint:u.href,keys:{auth:str(s.keys.auth,128),p256dh:str(s.keys.p256dh,256)}}
+}
+const system='Qualcuno ha premuto Segnala'
+function change(g,b,user){
+ const {op,date,id,emoji}=b
+ check(typeof date==='string'&&/^\d{4}-\d\d-\d\d$/.test(date)&&Number.isFinite(Date.parse(date)))
+ let me=g.members.find(m=>m.key===user)
  if(!me&&(op==='create'||op==='join')){
- let name=[b.first,b.last].map(v=>{check(typeof v==='string'&&v.trim().length>0&&v.length<=45,'Inserisci nome e cognome');return v.trim()}).join(' ')
+ check(b.pact===true,'Accetta il patto per partecipare.')
+ let name=str(b.first,45)+' '+str(b.last,45)
  check(!g.members.some(m=>m.name.toLowerCase()===name.toLowerCase()),'Nome già presente. Usa il dispositivo originale o aggiungi un secondo nome.')
  check(g.members.length<60,'Gruppo pieno')
- me={key,name,id:random()};g.members.push(me)
+ me={key:user,name,id:random(),pact:now(),notify:false};g.members.push(me)
+ if(op==='create')g.owner=me.id
  }
- check(me,'Accesso non disponibile')
- const mine=g.posts.find(p=>p.date===date&&p.author===me.id)
- if(op==='save'){
- check(typeof text==='string'&&text.trim()&&text.length<=1500,'Scrivi da 1 a 1500 caratteri')
- if(mine)mine.text=text.trim()
- else g.posts.push({date,id:random(),author:me.id,text:text.trim(),votes:{}})
- }else if(op==='react'){
- const p=g.posts.find(p=>p.id===id&&p.date===date)
- check(p&&p.author!==me.id&&['🙏','❤️','🕊️'].includes(emoji))
- if(p.votes[me.id]===emoji)delete p.votes[me.id];else p.votes[me.id]=emoji
- }else if(op==='delete')g.posts=g.posts.filter(p=>p!==mine)
- else if(op==='leave'){
- g.members=g.members.filter(m=>m!==me)
+ check(me,'Accesso non disponibile. Controlla il codice.')
+ if(me.banned&&op!=='leave')return {restricted:true,name:g.name}
+ if(op==='leave'){
+ if(!me.banned)g.members=g.members.filter(m=>m!==me)
+ else{me.name='Profilo bloccato';delete me.sub;me.notify=false;me.left=true}
  g.posts=g.posts.filter(p=>p.author!==me.id)
  for(const p of g.posts)delete p.votes[me.id]
+ for(const r of g.reports){r.messages=r.messages.filter(m=>m.author!==me.id);if(r.by===me.id)r.by=null}
+ if(g.owner===me.id)g.owner=g.members.find(m=>!m.banned)?.id
  return {left:true}
- }else check(['create','join','list'].includes(op))
- return {name:me.name,total:g.members.length,posts:g.posts.filter(p=>p.date===date).map(p=>({id:p.id,name:g.members.find(m=>m.id===p.author).name,mine:p.author===me.id,text:p.text,votes:Object.values(p.votes),selected:p.votes[me.id]}))}
+ }
+ if(!me.pact&&b.pact===true)me.pact=now()
+ if(!me.pact)return {needsPact:true,name:g.name}
+ if(op==='rename'){check(g.owner===me.id);g.name=str(b.title,60);g.description=str(b.description,300,false)}
+ else if(op==='notify'){me.notify=!!b.on;if(me.notify&&b.sub)me.sub=sub(b.sub);else delete me.sub}
+ else if(op==='save'){
+ let text=str(b.text,1500)
+ if(id){const p=g.posts.find(p=>p.id===id&&p.author===me.id&&p.date===date);check(p,'Messaggio non modificabile');p.text=text;p.edited=true}
+ else{check(g.posts.length<4000,'Questo gruppo ha raggiunto il limite temporaneo.');g.changed=now();g.posts.push({id:random(),date,author:me.id,at:g.changed,text,votes:{}})}
+ }else if(op==='delete'){g.posts=g.posts.filter(p=>!(p.author===me.id&&p.id===id))}
+ else if(op==='react'){
+ const p=g.posts.find(p=>p.id===id&&p.date===date)
+ check(p&&p.author&&p.author!==me.id&&['🙏','❤️','🕊️'].includes(emoji))
+ if(p.votes[me.id]===emoji)delete p.votes[me.id];else p.votes[me.id]=emoji
+ }else if(op==='report'){
+ check(!g.reports.some(r=>r.by===me.id&&now()-r.at<600000),'Hai già segnalato di recente. Attendi 10 minuti.')
+ const messages=g.posts.filter(p=>p.date===date&&p.author).map(({id,at,author,text})=>({id,at,author,text}))
+ check(messages.length,'Non ci sono messaggi per questa data.')
+ check(g.reports.length<120,'Limite temporaneo delle segnalazioni raggiunto.')
+ g.reports.push({id:random(),date,by:me.id,at:now(),messages})
+ g.posts.push({id:random(),date,at:now(),text:system,votes:{}})
+ }else check(['list','join','create','accept','summary'].includes(op))
+ const nameOf=id=>g.members.find(m=>m.id===id)?.name||'Aurora'
+ const base={name:g.name,description:g.description,notify:!!me.notify,changed:g.changed||0,total:g.members.filter(m=>!m.banned).length}
+ if(op==='summary')return base
+ return {...base,me:me.name,owner:me.id===g.owner,members:g.members.filter(m=>!m.banned).map(m=>m.name),posts:g.posts.filter(p=>p.date===date).map(p=>({id:p.id,at:p.at,edited:p.edited,system:!p.author,name:nameOf(p.author),mine:p.author===me.id,text:p.text,votes:Object.values(p.votes),selected:p.votes[me.id]}))}
+}
+async function read(req,res){
+ res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store')
+ check(req.method==='POST'&&req.headers['content-type']==='application/json')
+ const ip=req.headers['cf-connecting-ip']||req.socket.remoteAddress
+ let n=(limits.get(ip)||0)+1;limits.set(ip,n);check(n<=240,'Attendi un minuto')
+ let raw='';req.setEncoding('utf8');for await(const s of req){raw+=s;check(raw.length<9000)}
+ return JSON.parse(raw)
 }
 async function group(req,res){
- res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store')
- let c
  try{
- check(req.method==='POST'&&req.headers['content-type']==='application/json')
- let ip=req.headers['cf-connecting-ip']||req.socket.remoteAddress
- let n=(rates.get(ip)||0)+1;rates.set(ip,n);check(n<150,'Attendi un minuto')
- let raw='';req.setEncoding('utf8');for await(const s of req){raw+=s;check(raw.length<6000)}
- const b=JSON.parse(raw)
+ const b=await read(req,res)
+ check(b.v===2,'Aggiorna Aurora alla versione 1.4 per entrare nelle chat.')
  check(typeof b.token==='string'&&/^[a-f0-9]{64}$/.test(b.token))
+ const user=hash(b.token)
+ if(b.op==='poll'){
+ check(Array.isArray(b.codes)&&b.codes.length<=80&&b.codes.every(x=>typeof x==='string'&&/^[A-F0-9]{12}$/.test(x)))
+ const keys=b.codes.map(hash),updates=[]
+ const cached=new Map(keys.map(k=>[k,recent.get(k)]))
+ const rows=await db.query('SELECT k,xmin::text as rev,case when xmin::text=($3::jsonb->>k) then null else data end as data FROM circles WHERE k=ANY($1::text[]) AND changed>$2',[keys,Number(b.after)||0,Object.fromEntries(keys.map(k=>[k,cached.get(k)?.revision||'']))])
+ for(let row of rows.rows){
+ if(row.data)keep(row.k,row.rev,row.data);const g=open(row.data||cached.get(row.k).data,row.k);prune(g)
+ const m=g.members.find(m=>m.key===user&&!m.banned&&m.notify&&m.pact)
+ if(m&&g.posts.some(p=>p.author&&p.author!==m.id&&p.at>b.after))updates.push({code:b.codes[keys.indexOf(row.k)],at:g.changed})
+ }
+ return res.end(JSON.stringify({updates}))
+ }
  const code=b.op==='create'?random():b.code
  check(typeof code==='string'&&/^[A-F0-9]{12}$/.test(code),'Controlla il codice')
- const k=hash(code)
- c=await db.connect();await c.query('BEGIN')
- if(b.op==='create')await c.query('insert into circles values ($1,$2)',[k,{members:[],posts:[]}])
- const g=(await c.query('select data from circles where k=$1 for update',[k])).rows[0]?.data
- check(g,'Codice non valido')
- const result=change(g,b,hash(b.token))
- if(!g.members.length)await c.query('delete from circles where k=$1',[k])
- else if(b.op!=='list')await c.query('update circles set data=$2 where k=$1',[k,g])
- await c.query('COMMIT');res.end(JSON.stringify({...result,code}))
- }catch(e){if(c)await c.query('ROLLBACK').catch(()=>{});res.end(JSON.stringify({error:e instanceof RangeError?e.message:'Servizio non disponibile, riprova.'}))}finally{c?.release()}
+ const k=hash(code);let targets=[]
+ const result=await transaction(async c=>{
+ if(b.op==='create')await c.query('insert into circles(k,data) values ($1,$2)',[k,seal({name:str(b.title,60),description:str(b.description,300,false),members:[],posts:[],reports:[]},k)])
+ const old=recent.get(k)
+ const row=(await c.query('select xmin::text as rev,case when xmin::text=$2 then null else data end as data from circles where k=$1 for update',[k,old?.revision||''])).rows[0]
+ check(row,'Codice non valido')
+ if(row.data)keep(k,row.rev,row.data)
+ const g=open(row.data||old.data,k);prune(g)
+ const answer=change(g,b,user)
+ if(b.op!=='list'&&b.op!=='summary')await write(c,k,g)
+ if(b.op==='save'&&!b.id&&!answer.restricted&&!answer.needsPact)targets=g.members.filter(m=>m.key!==user&&!m.banned&&m.notify&&m.sub).map(m=>m.sub)
+ return answer
+ })
+ res.end(JSON.stringify({...result,code}))
+ for(const s of targets)push.sendNotification(s,JSON.stringify({chat:true,tag:k.slice(0,12)}),{TTL:3600,timeout:10000}).catch(()=>{})
+ }catch(e){res.end(JSON.stringify({error:e instanceof RangeError?e.message:'Connessione non disponibile. Riprova.'}))}
 }
-module.exports={group,change,init:()=>db.query('create table if not exists circles(k text primary key,data jsonb not null)')}
+
+async function admin(req,res){
+ try{
+ const b=await read(req,res)
+ check(req.headers.origin==='https://'+req.headers.host)
+ const sid=(req.headers.cookie||'').match(/(?:^|; )__Host-aurora=([A-F0-9]{64})/)?.[1]
+ const cookie='; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='
+ if(b.op==='login'){
+ const ip='login'+(req.headers['cf-connecting-ip']||req.socket.remoteAddress)
+ let count=1+(limits.get(ip)||0);limits.set(ip,count)
+ check(count<=5,'Riprova tra un minuto.')
+ const [salt,digest]=process.env.ADMIN_HASH.split(':')
+ const actual=await new Promise((ok,no)=>crypto.scrypt(str(b.pass,160),salt,64,(err,x)=>err?no(err):ok(x)))
+ check(crypto.timingSafeEqual(actual,Buffer.from(digest,'hex'))&&b.user==='admin','Accesso negato')
+ const token=random(32);sessions.set(token,now()+1800000)
+ res.setHeader('Set-Cookie','__Host-aurora='+token+cookie+'1800')
+ }else{
+ if(!sid||!(sessions.get(sid)>now()))return res.writeHead(401).end('{"error":"Accedi di nuovo"}')
+ if(b.op==='logout'){sessions.delete(sid);res.setHeader('Set-Cookie','__Host-aurora='+cookie+'0');return res.end('{}')}
+ if(b.op==='ban'||b.op==='restore')await transaction(async c=>{
+ let k=str(b.k,64),row=(await c.query('SELECT data FROM circles WHERE k=$1 FOR UPDATE',[k])).rows[0];check(row)
+ let g=open(row.data,k),m=g.members.find(m=>m.id===b.id);check(m)
+ m.banned=b.op==='ban'
+ if(m.banned){m.notify=false;delete m.sub}
+ else if(m.left)g.members=g.members.filter(x=>x!==m)
+ prune(g);await write(c,k,g)
+ })
+ }
+ const rooms=(await db.query('SELECT k,data FROM circles ORDER BY changed DESC')).rows.map(({k,data})=>{
+ const g=open(data,k);prune(g)
+ return {k,name:g.name,members:g.members.map(({id,name,banned})=>({id,name,banned})),reports:g.reports.map(({id,at,date,messages})=>({id,at,date,messages}))}
+ })
+ res.end(JSON.stringify({rooms}))
+ }catch(e){res.end(JSON.stringify({error:e instanceof RangeError?e.message:'Operazione non riuscita'}))}
+}
+module.exports={init,group,admin,change,prune,seal,open}
