@@ -57,6 +57,8 @@ async function init(){
  await db.query('CREATE INDEX IF NOT EXISTS circles_expiry ON circles(expires)')
  await db.query('CREATE TABLE IF NOT EXISTS aurora_recovery(uid text primary key, label text not null, lookup text unique not null, payload jsonb not null, failures int default 0, since timestamptz default now())')
  await db.query('CREATE INDEX IF NOT EXISTS recovery_label ON aurora_recovery(label)')
+ await db.query('CREATE TABLE IF NOT EXISTS aurora_sessions(id text primary key,uid text REFERENCES aurora_recovery(uid) ON DELETE CASCADE, expires timestamptz NOT NULL)')
+ await db.query('DELETE FROM aurora_sessions WHERE expires<=now()')
  await clean()
  setInterval(()=>clean().catch(()=>{}),3600000).unref()
 }
@@ -135,14 +137,30 @@ async function syncCodes(c,user,code,remove){
  if(!row)return
  const x=open(row.payload,vault(user))
  x.codes=remove?x.codes.filter(v=>v!==code):[...new Set([...x.codes,code])]
- if(!x.codes.length)return c.query('DELETE FROM aurora_recovery WHERE uid=$1',[user])
+
  await c.query('UPDATE aurora_recovery SET payload=$2 WHERE uid=$1',[user,seal(x,vault(user))])
 }
-async function recovery(b,user,ip){
- if(b.op==='pinStatus')return {enabled:!!(await db.query('SELECT 1 FROM aurora_recovery WHERE uid=$1',[user])).rowCount}
- if(b.op==='pinOff'){
- await db.query('DELETE FROM aurora_recovery WHERE uid=$1',[user]);return {enabled:false}
+async function owned(c,user,list,name){
+ check(Array.isArray(list)&&list.length<=200&&list.every(v=>typeof v==='string'&&/^[A-F0-9]{12}$/.test(v)),'Controlla i gruppi sul dispositivo originale.')
+ const ids=new Map(list.map(v=>[hash(v),v])),codes=[]
+ let matches=false
+ if(ids.size)for(const {k,data} of (await c.query('SELECT k,data FROM circles WHERE k=ANY($1::text[])',[[...ids.keys()]])).rows){
+ const m=open(data,k).members.find(m=>m.key===user&&!m.left)
+ if(m){codes.push(ids.get(k));if(alias(m.name)===name)matches=true}
  }
+ return {codes,matches}
+}
+function validPin(pin){
+ check(typeof pin==='string'&&/^\d{6}$/.test(pin)&&!/^(\d)\1{5}$|^(123456|654321|012345|543210)$/.test(pin),'Scegli un PIN personale di sei cifre meno prevedibile.')
+}
+function publicProfile(x){return {codes:x.codes,first:x.first,last:x.last}}
+async function session(c,uid,x){
+ const token=random(32).toLowerCase()
+ await c.query("DELETE FROM aurora_sessions WHERE uid=$1 AND expires<=now()",[uid])
+ await c.query("INSERT INTO aurora_sessions(id,uid,expires) VALUES($1,$2,now()+interval '30 days')",[hash(token),uid])
+ return {...publicProfile(x),session:token}
+}
+async function recovery(b,user,ip){
  let bucket='pin:'+ip,n=(limits.get(bucket)||0)+1;limits.set(bucket,n)
  check(n<=10,'Troppi tentativi. Attendi un minuto.')
  const name=alias(str(b.first,45)+' '+str(b.last,45)),label=mac(name)
@@ -151,23 +169,24 @@ async function recovery(b,user,ip){
  const fail='Nome, cognome o PIN errati, oppure recupero non attivo.'
  return transaction(async c=>{
  await c.query('SELECT pg_advisory_xact_lock(hashtext($1))',[label])
- if(b.op==='pinSet'){
- check(!/^(\d)\1{5}$|^(123456|654321|012345|543210)$/.test(b.pin),'Scegli un PIN meno prevedibile.')
- check(Array.isArray(b.codes)&&b.codes.length>0&&b.codes.length<=200&&b.codes.every(v=>typeof v==='string'&&/^[A-F0-9]{12}$/.test(v)),'Apri i tuoi gruppi sul dispositivo originale.')
- const ids=new Map(b.codes.map(v=>[hash(v),v])),codes=[]
- let matches=false
- for(const {k,data} of (await c.query('SELECT k,data FROM circles WHERE k=ANY($1::text[]) FOR SHARE',[[...ids.keys()]])).rows){
- const m=open(data,k).members.find(m=>m.key===user&&!m.left)
- if(m){codes.push(ids.get(k));if(alias(m.name)===name)matches=true}
- }
- check(matches,'Usa il nome e il cognome che hai già in uno dei tuoi gruppi.')
- const old=(await c.query('SELECT payload FROM aurora_recovery WHERE uid=$1 FOR UPDATE',[user])).rows[0]
- if(old)codes.push(...open(old.payload,vault(user)).codes)
- check(!(await c.query('SELECT 1 FROM aurora_recovery WHERE lookup=$1 AND uid<>$2',[lookup,user])).rowCount,'Scegli un altro PIN.')
- await c.query('INSERT INTO aurora_recovery(uid,label,lookup,payload) VALUES ($1,$2,$3,$4) ON CONFLICT(uid) DO UPDATE SET label=$2,lookup=$3,payload=$4,failures=0,since=now()',[user,label,lookup,seal({token:b.token,codes:[...new Set(codes)]},vault(user))])
- return {enabled:true}
- }
  const rows=(await c.query("SELECT uid,lookup,payload,failures,since>now()-interval '30 minutes' AS active FROM aurora_recovery WHERE label=$1 FOR UPDATE",[label])).rows
+ if(!rows.length){
+ check(!((await c.query('SELECT 1 FROM aurora_recovery WHERE uid=$1',[user])).rowCount),'Hai già un account. Accedi con il tuo nome e PIN.')
+ const mine=await owned(c,user,b.codes,name)
+ if(b.codes.length)check(mine.matches,'Usa il nome e il cognome dei tuoi gruppi sul dispositivo originale.')
+ const initial=mine.matches&&/^(stefano|federico) /.test(name)
+ if(initial){
+ check(b.pin==='123456','Usa il PIN temporaneo assegnato sul dispositivo originale.')
+ if(!b.nextPin)return {changeRequired:true}
+ }else check(b.op==='signup','Account non trovato. Se usavi Aurora senza PIN, iscriviti sul telefono originale.')
+ const pin=initial?b.nextPin:b.pin
+ validPin(pin)
+ const token=mine.matches?b.token:random(32).toLowerCase()
+ const uid=hash(token),x={token,codes:mine.codes,first:b.first.trim(),last:b.last.trim(),policy:'2026-12-24',consent:now()}
+ await c.query('INSERT INTO aurora_recovery(uid,label,lookup,payload) VALUES ($1,$2,$3,$4)',[uid,label,mac(label+':'+pin),seal(x,vault(uid))])
+ return session(c,uid,x)
+ }
+ check(b.op!=='signup','Nome già registrato. Usa Accedi con il PIN esistente.')
  if(rows.some(r=>r.active&&r.failures>=5))return {error:'Troppi tentativi. Riprova tra 30 minuti.'}
  const r=rows.find(x=>crypto.timingSafeEqual(Buffer.from(x.lookup),Buffer.from(lookup)))
  if(!r){
@@ -176,7 +195,11 @@ async function recovery(b,user,ip){
  }
  const x=open(r.payload,vault(r.uid))
  await c.query('UPDATE aurora_recovery SET failures=0,since=now() WHERE uid=$1',[r.uid])
- return {token:x.token,codes:x.codes}
+ if(b.codes.length)check(user===r.uid,'Questo dispositivo ha gruppi precedenti. Usa il profilo originale.')
+ if(!x.first){x.first=b.first.trim();x.last=b.last.trim()}
+ x.policy='2026-12-24';x.consent=now()
+ await c.query('UPDATE aurora_recovery SET payload=$2 WHERE uid=$1',[r.uid,seal(x,vault(r.uid))])
+ return session(c,r.uid,x)
  })
 }
 async function group(req,res){
@@ -184,8 +207,39 @@ async function group(req,res){
  const b=await read(req,res)
  check(b.v===2,'Aggiorna Aurora alla versione 1.4 per entrare nelle chat.')
  check(typeof b.token==='string'&&/^[a-f0-9]{64}$/.test(b.token))
- const user=hash(b.token)
- if(['pinStatus','pinSet','pinOff','pinRestore'].includes(b.op))return res.end(JSON.stringify(await recovery(b,user,req.headers['cf-connecting-ip']||req.socket.remoteAddress)))
+ const sid=hash(b.token)
+ if(['login','signup'].includes(b.op)){
+ check(b.consent===true,'Leggi e conferma privacy e condizioni.')
+ return res.end(JSON.stringify(await recovery(b,sid,req.headers['cf-connecting-ip']||req.socket.remoteAddress)))
+ }
+ const auth=(await db.query('SELECT s.uid,r.payload,r.label FROM aurora_sessions s JOIN aurora_recovery r ON s.uid=r.uid WHERE s.id=$1 AND s.expires>now()',[sid])).rows[0]
+ if(!auth)return res.end(JSON.stringify({expired:true,error:'Accedi ai gruppi con Aurora 1.11 o successiva.'}))
+ const user=auth.uid,profile=open(auth.payload,vault(user))
+ b.first=profile.first;b.last=profile.last
+ if(b.op==='profile')return res.end(JSON.stringify(publicProfile(profile)))
+ if(b.op==='logout'){
+ await db.query('DELETE FROM aurora_sessions WHERE id=$1',[sid]);return res.end('{}')
+ }
+ if(b.op==='changePin'||b.op==='erase'){
+ if(b.op==='changePin'){validPin(b.nextPin);check(b.pin!==b.nextPin,'Scegli un PIN diverso.')}
+ const result=await transaction(async c=>{
+ const r=(await c.query("SELECT lookup,failures,since>now()-interval '30 minutes' AS active FROM aurora_recovery WHERE uid=$1 FOR UPDATE",[user])).rows[0]
+ check(r&&!(r.active&&r.failures>=5),'Troppi tentativi. Attendi 30 minuti.')
+ if(!/^\d{6}$/.test(b.pin)||mac(auth.label+':'+b.pin)!==r.lookup){
+ await c.query("UPDATE aurora_recovery SET failures=CASE WHEN since>now()-interval '30 minutes' THEN failures+1 ELSE 1 END,since=CASE WHEN since>now()-interval '30 minutes' THEN since ELSE now() END WHERE uid=$1",[user])
+ return {error:'PIN attuale errato.'}
+ }
+ if(b.op==='erase'){
+ check(!profile.codes.length,'Esci prima da tutti i gruppi usando Esci e cancella.')
+ await c.query('DELETE FROM aurora_recovery WHERE uid=$1',[user])
+ }else{
+ await c.query('UPDATE aurora_recovery SET lookup=$2,failures=0,since=now() WHERE uid=$1',[user,mac(auth.label+':'+b.nextPin)])
+ await c.query('DELETE FROM aurora_sessions WHERE uid=$1 AND id<>$2',[user,sid])
+ }
+ return {ok:true}
+ })
+ return res.end(JSON.stringify(result))
+ }
  if(b.op==='poll'){
  check(Array.isArray(b.codes)&&b.codes.length<=80&&b.codes.every(x=>typeof x==='string'&&/^[A-F0-9]{12}$/.test(x)))
  const keys=b.codes.map(hash),updates=[]

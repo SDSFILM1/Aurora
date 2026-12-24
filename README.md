@@ -6,7 +6,7 @@ Scegli **Android** o **iPhone** per vedere la guida passo passo. Se sei al compu
 
 [Configurazione e gruppi](https://aurora-preghiera-sds.onrender.com/installa#uso) · [Aggiornamenti](https://aurora-preghiera-sds.onrender.com/installa#aggiorna) · [Risoluzione dei problemi](https://aurora-preghiera-sds.onrender.com/installa#help)
 
-**[Scarica Aurora 1.10 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
+**[Scarica Aurora 1.11 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
 
 Android 8 o successivo · APK di prova firmato · Nessun account richiesto
 
@@ -20,7 +20,7 @@ In ⚙ Impostazioni → Widget scegli Fisso giorno, Fisso notte, Automatico o Ca
 
 ## Crea o raggiungi una chat
 
-In Gruppi tocca +, scegli Crea gruppo o Entra, indica nome e cognome e leggi il patto. Per entrare devi accettare il patto e acconsentire al trattamento di dati anche religiosi per partecipazione e moderazione. Solo il creatore può modificare nome e descrizione. Tocca il titolo per vedere i membri e copiare il codice. Chi ha il codice può entrare e leggere lo storico. Condividilo solo privatamente.
+In Gruppi accedi o iscriviti. Tocca +, scegli Crea gruppo o Entra e leggi il patto. Per entrare devi accettare il patto e acconsentire al trattamento di dati anche religiosi per partecipazione e moderazione. Solo il creatore può modificare nome e descrizione. Tocca il titolo per vedere i membri e copiare il codice. Chi ha il codice può entrare e leggere lo storico. Condividilo solo privatamente.
 
 ## Scrivi e scegli le notifiche
 
@@ -28,17 +28,17 @@ Seleziona il gruppo e la data del Vangelo. Premi ↑ per inviare un messaggio, M
 
 ## Patto di rispetto e segnalazioni
 
-Non pubblicare dati personali o contenuti offensivi. Segnala chiede conferma, inserisce un avviso anonimo in chat e rende visibili all’amministratore i messaggi di quel gruppo per la data scelta al momento della segnalazione. Gli iscritti sono visibili all’amministratore. Le sospensioni valgono nel singolo gruppo e riguardano il profilo del dispositivo. L’amministratore può riammetterlo. Non vengono inviate email.
+Non pubblicare dati personali o contenuti offensivi. Segnala chiede conferma, inserisce un avviso anonimo in chat e rende visibili all’amministratore i messaggi di quel gruppo per la data scelta al momento della segnalazione. Gli iscritti sono visibili all’amministratore. Le sospensioni valgono nel singolo gruppo e riguardano il profilo Aurora. L’amministratore può riammetterlo. Non vengono inviate email.
 
 ## Conservazione e sicurezza
 
-I messaggi e le copie segnalate scadono 14 giorni dopo l’invio originale. Le copie segnalate possono rimanere visibili all’amministratore anche dopo modifiche o eliminazioni fino alla scadenza. La pulizia del database avviene periodicamente quando il servizio è attivo. I dati dei gruppi sono cifrati sul server, senza cifratura end-to-end. Prima di cambiare dispositivo usa Esci e cancella se vuoi rimuovere i tuoi contributi. Non è previsto il recupero del profilo. Le note private non sono accessibili all’amministratore. Consulta Cookie e privacy per i dettagli.
+I messaggi e le copie segnalate scadono 14 giorni dopo l’invio originale. Le copie segnalate possono rimanere visibili all’amministratore anche dopo modifiche o eliminazioni fino alla scadenza. La pulizia del database avviene periodicamente quando il servizio è attivo. I dati dei gruppi sono cifrati sul server, senza cifratura end-to-end. Prima di cambiare dispositivo usa Esci e cancella se vuoi rimuovere i tuoi contributi. Il profilo si recupera con nome, cognome e PIN. Le note private non sono accessibili all’amministratore. Consulta Cookie e privacy per i dettagli.
 
 ## Promemoria e aggiornamenti Android
 
 Con il consenso facoltativo Aurora conserva localmente l'orario della prima apertura di oggi e dei 14 giorni precedenti. Dopo almeno tre giorni di utilizzo, propone un invito 30 minuti dopo l'orario mediano, soltanto se non hai ancora aperto l'app, al massimo una volta al giorno tra le 8 e le 21. Gli avvisi del mattino si impostano separatamente. Per eliminare la cronologia seleziona Cookie e privacy → Rifiuta. Nessun cookie pubblicitario.
 
-All’apertura Aurora 1.10 mostra un avviso a tutto schermo se è disponibile una nuova versione. Per il controllo manuale, in ⚙ Impostazioni usa **Cerca aggiornamenti**. Se disponibile, premi Installa aggiornamento e conferma in Android. L'app controlla integrità e firma dell'APK. Con la versione 1.2 usa Cerca aggiornamenti in fondo alla schermata. Chi ha la versione 1.0 o 1.1 deve prima installare manualmente la 1.10 senza disinstallare quella precedente.
+All’apertura Aurora 1.11 mostra un avviso a tutto schermo se è disponibile una nuova versione. Per il controllo manuale, in ⚙ Impostazioni usa **Cerca aggiornamenti**. Se disponibile, premi Installa aggiornamento e conferma in Android. L'app controlla integrità e firma dell'APK. Con la versione 1.2 usa Cerca aggiornamenti in fondo alla schermata. Chi ha la versione 1.0 o 1.1 deve prima installare manualmente la 1.11 senza disinstallare quella precedente.
 
 ## iPhone e browser
 
@@ -55,7 +55,7 @@ Aurora è un progetto indipendente, senza affiliazione con la [Santa Sede](https
 
 **SHA-256 dell’APK**
 
-`45DF1AC884DE0E259FDBFBF9BF0ABA3F97C2256E146BE9FCF974069238F7452A`
+`9E6AE42A35BDECF018C5537EEBA2BB8C9E240B7054A1F76F6BF9AB5403F7D61E`
 
 ## Perché Aurora?
 
@@ -64,6 +64,8 @@ L’aurora è la prima luce del mattino. Abbiamo scelto questo nome perché il V
 [Moderazione](https://aurora-preghiera-sds.onrender.com/admin) — Accesso riservato agli amministratori.
 
 
-## Recupero dei gruppi
+## Account e recupero dei gruppi
 
-Prima di disinstallare, apri Gruppi → Recupero gruppi con PIN sul telefono che ha già accesso. Inserisci il nome e il cognome usati nel gruppo e scegli un PIN di sei cifre. Attendi la conferma di attivazione. Dopo la reinstallazione torna nello stesso menu prima di creare o aggiungere gruppi. Usa i dati di prima e premi Recupera i miei gruppi. Ritrovi ruoli, eventuali blocchi e messaggi ancora disponibili. Le note private e le foto locali restano sul vecchio telefono. Senza attivazione preventiva il nome da solo non consente il recupero. Non condividere il PIN.
+Apri Gruppi e scegli Accedi con nome, cognome e PIN di sei cifre. Se non hai ancora un PIN, scegli Iscriviti sul telefono originale per collegare le chat già presenti. Se ti è stato dato un PIN temporaneo, usalo sul dispositivo originale e sostituiscilo al primo accesso. Dopo l’accesso ritrovi automaticamente i gruppi, i ruoli e i messaggi ancora disponibili. In Impostazioni → Account e PIN puoi cambiare il PIN o disconnetterti. Le note e le foto locali non vengono trasferite.
+
+[Privacy e condizioni](https://aurora-preghiera-sds.onrender.com/installa)
