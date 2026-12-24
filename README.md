@@ -1,5 +1,11 @@
 # Aurora · Il Vangelo del giorno
 
+### [📱 Installa Aurora sul tuo telefono](https://aurora-preghiera-sds.onrender.com/installa)
+
+Scegli **Android** o **iPhone** per vedere la guida passo passo. Se sei al computer, inquadra il QR nella guida con il telefono.
+
+[Configurazione e gruppi](https://aurora-preghiera-sds.onrender.com/installa#uso) · [Aggiornamenti](https://aurora-preghiera-sds.onrender.com/installa#aggiorna) · [Risoluzione dei problemi](https://aurora-preghiera-sds.onrender.com/installa#help)
+
 **[Scarica Aurora 1.3 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
 
 Android 8 o successivo · APK di prova firmato · Nessun account richiesto

@@ -34,7 +34,8 @@ async function day(d){
 const files={'/':'text/html; charset=utf-8','/app.js':'text/javascript; charset=utf-8','/social.js':'text/javascript; charset=utf-8','/sw.js':'text/javascript; charset=utf-8','/app.webmanifest':'application/manifest+json','/icon.png':'image/png'}
 setup().then(()=>http.createServer(async(req,res)=>{
  try{
- let u=req.url
+ let u=req.url.split('?')[0]
+ if(u==='/installa'||u==='/installa/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(fs.readFileSync('web/installa.html'))}
  if(u==='/health')return res.end('Aurora OK')
  if(u==='/group')return require('./groups.cjs').group(req,res)
  if(Object.hasOwn(files,u)){res.setHeader('Content-Type',files[u]);return res.end(fs.readFileSync('web'+(u==='/'?'/index.html':u)))}
