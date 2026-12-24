@@ -178,6 +178,43 @@ async function session(c,uid,x){
  await c.query("INSERT INTO aurora_sessions(id,uid,expires) VALUES($1,$2,now()+interval '30 days')",[hash(token),uid])
  return {...publicProfile(x),session:token}
 }
+const grants=new Map()
+setInterval(()=>{for(const [id,g] of grants)if(g.until<=now())grants.delete(id)},60000).unref()
+async function issueGrant(b){
+ const k=str(b.k,64)
+ const row=(await db.query('SELECT data FROM circles WHERE k=$1',[k])).rows[0];check(row)
+ const m=open(row.data,k).members.find(v=>v.id===b.id&&!v.left&&!v.banned)
+ check(m,'Membro non disponibile.')
+ const label=mac(alias(m.name))
+ check(!(await db.query('SELECT 1 FROM aurora_recovery WHERE label=$1 OR uid=$2',[label,m.key])).rowCount,'Account già attivo. Usa il PIN personale.')
+ let pin
+ do{pin=String(crypto.randomInt(100000,1000000))}while(['123456','654321'].includes(pin)||new Set(pin).size<3)
+ grants.set(label,{k,id:m.id,uid:m.key,proof:mac(label+':'+pin),until:now()+600000,tries:0})
+ return {pin,name:m.name}
+}
+async function claim(c,b,user,label,lookup,g){
+ const fail='Codice non valido o scaduto. Richiedine uno nuovo in Moderazione.'
+ if(g.until<=now()||g.tries>=5){grants.delete(label);throw new RangeError(fail)}
+ if(g.proof!==lookup||g.device&&g.device!==user){g.tries++;throw new RangeError(fail)}
+ g.device=user
+ if(!b.nextPin)return {changeRequired:true}
+ validPin(b.nextPin)
+ check(b.nextPin!==b.pin,'Scegli un PIN diverso dal codice temporaneo.')
+ const row=(await c.query('SELECT data FROM circles WHERE k=$1 FOR UPDATE',[g.k])).rows[0];check(row,fail)
+ const room=open(row.data,g.k),m=room.members.find(x=>x.id===g.id&&x.key===g.uid&&!x.left&&!x.banned)
+ check(m&&mac(alias(m.name))===label&&grants.get(label)===g&&g.until>now(),fail)
+ check(!(await c.query('SELECT 1 FROM aurora_recovery WHERE uid=$1 OR uid=$2',[m.key,user])).rowCount,'Profilo già associato a un account.')
+ check(!room.members.some(v=>v.key===user&&v.id!==m.id),'Dispositivo associato a un altro membro.')
+ const token=random(32).toLowerCase(),uid=hash(token)
+ const code=await recoverLink(c,g.k)
+ const x={token,codes:[code],first:b.first.trim(),last:b.last.trim(),policy:'2026-12-24',consent:now()}
+ m.key=uid;delete m.sub;m.notify=false
+ await c.query('INSERT INTO aurora_recovery(uid,label,lookup,payload) VALUES ($1,$2,$3,$4)',[uid,label,mac(label+':'+b.nextPin),seal(x,vault(uid))])
+ prune(room);await write(c,g.k,room)
+ const result=await session(c,uid,x)
+ grants.delete(label)
+ return result
+}
 async function recovery(b,user,ip){
  let bucket='pin:'+ip,n=(limits.get(bucket)||0)+1;limits.set(bucket,n)
  check(n<=10,'Troppi tentativi. Attendi un minuto.')
@@ -189,6 +226,12 @@ async function recovery(b,user,ip){
  await c.query('SELECT pg_advisory_xact_lock(hashtext($1))',[label])
  const rows=(await c.query("SELECT uid,lookup,payload,failures,since>now()-interval '30 minutes' AS active FROM aurora_recovery WHERE label=$1 FOR UPDATE",[label])).rows
  if(!rows.length){
+ const grant=grants.get(label)
+ if(grant&&grant.until<=now())grants.delete(label)
+ if(grants.has(label)){
+ check(b.op==='login','Usa Accedi e il codice personale ricevuto dalla moderazione.')
+ return claim(c,b,user,label,lookup,grant)
+ }
  check(!((await c.query('SELECT 1 FROM aurora_recovery WHERE uid=$1',[user])).rowCount),'Hai già un account. Accedi con il tuo nome e PIN.')
  const mine=await owned(c,user,b.codes,name)
  if(b.codes.length||mine.missing.length)check(mine.matches,'Usa il nome e il cognome dei tuoi gruppi sul dispositivo originale.')
@@ -197,7 +240,7 @@ async function recovery(b,user,ip){
  check(b.pin==='123456','Usa il PIN temporaneo assegnato sul dispositivo originale.')
  if(!b.nextPin)return {changeRequired:true}
  }else{
- check(b.pin!=='123456','Profilo precedente non riconosciuto su questo dispositivo. Il PIN temporaneo funziona solo dove è rimasta la chiave dei gruppi. Non disinstallare Aurora.')
+ check(b.pin!=='123456','Dispositivo non riconosciuto. Chiedi alla moderazione un codice di recupero per il tuo nome. Inseriscilo in Accedi al posto del PIN.')
  check(b.op==='signup','Nessun account con questi dati. Se non avevi un PIN, scegli Iscriviti sul telefono originale.')
  }
  const pin=initial?b.nextPin:b.pin
@@ -318,6 +361,7 @@ async function admin(req,res){
  }else{
  if(!sid||!(sessions.get(sid)>now()))return res.writeHead(401).end('{"error":"Accedi di nuovo"}')
  if(b.op==='logout'){sessions.delete(sid);res.setHeader('Set-Cookie','__Host-aurora='+cookie+'0');return res.end('{}')}
+ if(b.op==='recoverMember')return res.end(JSON.stringify(await issueGrant(b)))
  if(b.op==='ban'||b.op==='restore')await transaction(async c=>{
  let k=str(b.k,64),row=(await c.query('SELECT data FROM circles WHERE k=$1 FOR UPDATE',[k])).rows[0];check(row)
  let g=open(row.data,k),m=g.members.find(m=>m.id===b.id);check(m)
