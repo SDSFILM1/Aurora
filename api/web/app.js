@@ -2,11 +2,25 @@ const $=id=>document.getElementById(id), A=window.Android, L=localStorage
 const now=()=>new Date().toLocaleDateString('sv-SE')
 let d,data={},buttons=document.querySelectorAll('nav button')
 function page(i){
- buttons.forEach((b,j)=>b.classList.toggle('on',i===j))
+ buttons.forEach((b,j)=>b.classList.toggle('on',i===[0,3][j]))
+ const config=i===1||i===2
+ $('prefs').hidden=$('settings').hidden=!config
+ $('gear').setAttribute('aria-expanded',String(config))
+ $('widgetSettings').classList.toggle('on',i===1)
+ $('alertSettings').classList.toggle('on',i===2)
+ window.scrollTo(0,0)
  ;['day','read','widgets','alerts','card'].forEach((id,j)=>$(id).hidden=![ [0],[0],[1],[2],[0,1] ][j].includes(i))
  $('ref').hidden=i===1; $('card').style.display=i>=2?'none':'block';$('group').hidden=i!==3;if(i===3)displayGroup()
 }
-buttons.forEach((b,i)=>b.onclick=()=>page(i))
+buttons.forEach((b,i)=>b.onclick=()=>page([0,3][i]))
+let previous=0
+$('gear').onclick=()=>{
+ if(!$('settings').hidden)return page(previous)
+ previous=$('group').hidden?0:3
+ page(1)
+}
+$('widgetSettings').onclick=()=>page(1)
+$('alertSettings').onclick=()=>page(2)
 function render(){
  let mode=$('mode').value
  $('stamp').textContent=$('show').checked?new Date(d+'T12:00').toLocaleDateString('it',{weekday:'long',day:'numeric',month:'long'}):''

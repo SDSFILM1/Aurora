@@ -72,3 +72,21 @@ $('check').onclick=()=>{$('check').disabled=true;versionInfo('Controllo su GitHu
 $('install').onclick=()=>{versionInfo('Scaricamento e verifica…',false);A.update(true)}
 $('updates').hidden=!A
 if(!A){$('reject').textContent='Continua';$('accept').hidden=true;$('custom').hidden=true;$('webnote').textContent='Sul web usiamo solo dati tecnici e preferenze locali. Gli inviti adattivi sono disponibili su Android.'}
+
+function announceUpdate(version){
+ $('newVersion').textContent='È disponibile Aurora '+version+'. Vuoi installarla adesso?'
+ $('upgrade').hidden=false
+}
+$('later').onclick=()=>$('upgrade').hidden=true
+$('upgradeNow').onclick=()=>{
+ $('upgrade').hidden=true
+ page(2)
+ $('install').click()
+ $('updates').scrollIntoView()
+}
+if(A){
+ A.checkLaunch()
+ document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&$('upgrade').hidden&&$('install').hidden)A.checkLaunch()
+ })
+}

@@ -1,6 +1,6 @@
 # Aurora · Il Vangelo del giorno
 
-**[Scarica Aurora 1.2 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
+**[Scarica Aurora 1.3 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
 
 Android 8 o successivo · APK di prova firmato · Nessun account richiesto
 
@@ -9,8 +9,8 @@ Sulla Home trovi il giorno in grande e una breve frase del Vangelo su uno sfondo
 ## Come iniziare
 
 1. Apri il link di download sul telefono e tocca Aurora.apk. Se richiesto, consenti l'installazione da questa fonte solo per il tempo necessario. Puoi revocare il permesso dopo l'installazione.
-2. In **Widget** scegli lo sfondo illustrato Alba, Salvia o Notte, frase breve, frase estesa o solo riferimento. Regola data e dimensione del testo, poi premi **Aggiungi alla Home**. In alternativa tieni premuta la Home e seleziona Widget → Aurora. Tutte le copie condividono le impostazioni.
-3. In **Avvisi** scegli l'orario, premi **Attiva o aggiorna** e autorizza le notifiche. Usa **Prova ora** per controllare la visualizzazione. Android può ritardare la consegna per risparmiare batteria.
+2. In **⚙ Impostazioni → Widget** scegli lo sfondo illustrato Alba, Salvia o Notte, frase breve, frase estesa o solo riferimento. Regola data e dimensione del testo, poi premi **Aggiungi alla Home**. In alternativa tieni premuta la Home e seleziona Widget → Aurora. Tutte le copie condividono le impostazioni.
+3. In **⚙ Impostazioni → Notifiche** scegli l'orario, premi **Attiva o aggiorna** e autorizza le notifiche. Usa **Prova ora** per controllare la visualizzazione. Android può ritardare la consegna per risparmiare batteria.
 4. In **Vangelo** tocca la frase per espandere il testo, usa le frecce per cambiare giorno e apri **Il mio pensiero** per scrivere una nota.
 
 ## Fonte e privacy
@@ -27,7 +27,7 @@ Per ogni data puoi condividere un pensiero, modificarlo o eliminarlo e reagire a
 
 Con il consenso facoltativo Aurora conserva localmente l'orario della prima apertura di oggi e dei 14 giorni precedenti. Dopo almeno tre giorni di utilizzo, propone un invito 30 minuti dopo l'orario mediano, soltanto se non hai ancora aperto l'app, al massimo una volta al giorno tra le 8 e le 21. Gli avvisi del mattino si impostano separatamente. Per eliminare la cronologia seleziona Cookie e privacy → Rifiuta. Nessun cookie pubblicitario.
 
-In fondo alla schermata usa **Cerca aggiornamenti**. Se disponibile, premi Installa aggiornamento e conferma in Android. L'app controlla integrità e firma dell'APK. Chi ha la versione 1.0 o 1.1 deve prima installare manualmente la 1.2 senza disinstallare quella precedente.
+All’apertura Aurora 1.3 ti avvisa se è disponibile una nuova versione. Per il controllo manuale, in ⚙ Impostazioni usa **Cerca aggiornamenti**. Se disponibile, premi Installa aggiornamento e conferma in Android. L'app controlla integrità e firma dell'APK. Con la versione 1.2 usa Cerca aggiornamenti in fondo alla schermata. Chi ha la versione 1.0 o 1.1 deve prima installare manualmente la 1.3 senza disinstallare quella precedente.
 
 ## iPhone e browser
 
@@ -44,4 +44,4 @@ Aurora è un progetto indipendente, senza affiliazione con la [Santa Sede](https
 
 **SHA-256 dell’APK**
 
-`25E71C1ADE3323C90E7BC7D7E0FB95504534584D4AC4E7A0877E60AF082C60E0`
+`345C70FCB3A00787785B3E4E4241058EB96F5E1CFCDE7FA279F982A363D3CFA1`
