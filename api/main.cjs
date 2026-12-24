@@ -23,7 +23,7 @@ async function bible(ref){
  const key=book+String(n).padStart(2,'0')
  if(chapters.has(key))return chapters.get(key)
  const res=await fetch('https://ebible.org/ita1927/'+key+'.htm',{signal:AbortSignal.timeout(10000)})
- if(!res.ok)throw Error('chapter')
+ if(!res.ok)throw Error('http'+res.status)
  const $=cheerio.load(await res.text())
  $('script,style,footer,nav,.footnote,.copyright,.fn,.xref').remove()
  const v={}
@@ -35,7 +35,7 @@ async function bible(ref){
  const [num,t]=part.split('|')
  if(+num===Object.keys(v).length+1&&t?.trim())v[num]=t.trim().replace(/\s+[<>]\s*$/,'')
  }
- if(!v[1])throw Error('verses')
+ if(!v[1])throw Error('verses'+nodes.length)
  chapters.set(key,v);return v
  }
  for(let section of match[3].replace(/[\sa-d]/g,'').replace(/[–—]/g,'-').replace(/\.$/,'').split(';')){
@@ -51,7 +51,7 @@ async function bible(ref){
  const v=await chapter(n)
  let last=n===end?+(p[3]||p[1]):Object.keys(v).length
  for(let i=n===ch?+p[1]:1;i<=last;i++){
- if(!v[i]||verses.length>180)throw Error('incomplete')
+ if(!v[i]||verses.length>180)throw Error('incomplete'+Object.keys(v).length)
  verses.push({at:match[1]+' '+n+','+i,text:v[i]})
  }
  }
@@ -74,7 +74,7 @@ async function day(d){
  const themes=[/barca|pescator|lago|mare/i,/uliv|oliv/i,/pane|mangi|fame/i,/nascita|betlemme|stella|mangiatoia/i,/pastore|pecor|gregge/i,/lampad|scrittur|luce/i,/croce|crocif/i,/cammin|strada|seguimi/i,/vigna|tralci|frutt/i,/spirito|colomba|battesim/i,/gigli|fiore|semin/i,/risort|sepolcro|risuscit/i]
  const topic=themes.findIndex(re=>re.test(body))
  const x={ref:/^(Mt|Mc|Lc|Gv)\.?\s*\d/.test(ref)?ref.trim().slice(0,40):'Vangelo del giorno',topic}
- try{Object.assign(x,await bible(x.ref))}catch{return x}
+ try{Object.assign(x,await bible(x.ref))}catch(e){x.status=/^(?:http|chapter|incomplete|verses|range|ref|empty|fetch failed)\d*$/.test(e.message)?e.message:e.name;return x}
  if(cache.size>=90)cache.delete(cache.keys().next().value)
  cache.set(d,x);return x
 }
