@@ -1,15 +1,15 @@
 # Aurora · Il Vangelo del giorno
 
-**[Scarica Aurora 1.0 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
+**[Scarica Aurora 1.1 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
 
 Android 8 o successivo · APK di prova firmato · Nessun account richiesto
 
-Ogni mattina una frase del Vangelo. Tocca il widget o la notifica per aprire Aurora, leggere il brano, approfondire con il commento dei Papi e annotare un pensiero per la giornata.
+Sulla Home trovi il giorno in grande e una breve frase del Vangelo su uno sfondo con sole e colline. Tocca il widget o la notifica per aprire Aurora, leggere il brano, approfondire con il commento dei Papi e annotare un pensiero per la giornata.
 
 ## Come iniziare
 
 1. Apri il link di download sul telefono e tocca Aurora.apk. Se richiesto, consenti l'installazione da questa fonte solo per il tempo necessario. Puoi revocare il permesso dopo l'installazione.
-2. In **Widget** scegli Alba, Salvia o Notte, frase breve, frase estesa o solo riferimento. Regola data e dimensione del testo, poi premi **Aggiungi alla Home**. In alternativa tieni premuta la Home e seleziona Widget → Aurora. Tutte le copie condividono le impostazioni.
+2. In **Widget** scegli lo sfondo illustrato Alba, Salvia o Notte, frase breve, frase estesa o solo riferimento. Regola data e dimensione del testo, poi premi **Aggiungi alla Home**. In alternativa tieni premuta la Home e seleziona Widget → Aurora. Tutte le copie condividono le impostazioni.
 3. In **Avvisi** scegli l'orario, premi **Attiva o aggiorna** e autorizza le notifiche. Usa **Prova ora** per controllare la visualizzazione. Android può ritardare la consegna per risparmiare batteria.
 4. In **Vangelo** tocca la frase per espandere il testo, usa le frecce per cambiare giorno e apri **Il mio pensiero** per scrivere una nota.
 
@@ -32,4 +32,4 @@ Aurora è un progetto indipendente, senza affiliazione con la [Santa Sede](https
 
 **SHA-256 dell’APK**
 
-`CEA50E918372AE153662CC135FD448EA6ACD168D8B5B6BFA1C9124444047968A`
+`4681A943BB1B79AC7A70A07748E19A3F0FFA7C62BC3410EAC18B45333DF0491A`
