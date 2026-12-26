@@ -13,9 +13,9 @@ async function rpc(op,extra={}){
  const session=L.chatSession
  let request=++seq,body=JSON.stringify({op,v:2,request,date:stamp||d,code:active,token:signing?L.identity:session,...extra})
  try{
- let r=A?await new Promise(ok=>{waiting.set(request,ok);A.group(body);setTimeout(()=>answer({request,error:'Connessione lenta, riprova.'}),95000)}):await (await fetch('/group',{method:'POST',headers:{'Content-Type':'application/json'},body})).json()
- if(!signing&&session!==L.chatSession)throw Error('Sessione cambiata.')
- if(r.expired)clearSession()
+ let r=A?await new Promise(ok=>{waiting.set(request,ok);A.group(body);setTimeout(()=>answer({request,error:'Connessione lenta, riprova.'}),95000)}):await (await fetch('/group',{method:'POST',headers:{'Content-Type':'application/json'},...(typeof AbortSignal!=='undefined'&&AbortSignal.timeout?{signal:AbortSignal.timeout(95000)}:{}),body})).json()
+ if(op!=='logout'&&!signing&&session!==L.chatSession)throw Error('Sessione cambiata.')
+ if(r.expired&&op!=='logout')clearSession()
  if(r.error)throw Error(r.error);return r
  }catch(e){throw Error(e.message||'Riprova tra un minuto.')}
 }
@@ -39,21 +39,168 @@ function drawList(){
  let s=add(b,'span','');add(s,'b',name);add(s,'em',m.restricted?'Accesso sospeso':(m.total?m.total+' membri • ':'')+(m.description||'Apri chat'))
  }
 }
+let viewId=0,readId=0,accountUntil=0,localName='',box={},cacheReady=null,saveId=0
+const cacheSlot='auroraChats12'
+function purgeChats(){
+ ++saveId;box={};accountUntil=0;localName='';cacheReady=null
+ L.removeItem(cacheSlot)
+}
+async function chatKey(session){
+ const raw=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('Aurora local chats '+session))
+ return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])
+}
+function validPosts(items){return items.filter(p=>Number(p.at)>Date.now()-14*86400000)}
+function tidy(){
+ for(let [k,item] of Object.entries(box)){
+ if(!rooms.includes(item.code)||item.cached<Date.now()-86400000||meta[item.code]?.restricted)delete box[k]
+ else item.posts=validPosts(item.posts)
+ }
+}
+function forgetRoom(c){
+ for(let k of Object.keys(box))if(box[k].code===c)delete box[k]
+}
+async function storeChats(){
+ let token=L.chatSession,tag=++saveId
+ if(!token||accountUntil<=Date.now())return
+ try{
+ tidy()
+ const iv=crypto.getRandomValues(new Uint8Array(12))
+ const bytes=new TextEncoder().encode(JSON.stringify({box,localName,accountUntil}))
+ const enc=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await chatKey(token),bytes))
+ let raw=''
+ for(let i=0;i<enc.length;i+=8192)raw+=String.fromCharCode(...enc.subarray(i,i+8192))
+ if(tag===saveId&&token===L.chatSession)L[cacheSlot]=JSON.stringify({iv:Array.from(iv),bytes:btoa(raw)})
+ }catch{if(tag===saveId)L.removeItem(cacheSlot)}
+}
+async function restoreChats(){
+ const token=L.chatSession
+ if(!token||!L[cacheSlot])return
+ try{
+ const enc=JSON.parse(L[cacheSlot]),data=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(enc.iv)},await chatKey(token),Uint8Array.from(atob(enc.bytes),x=>x.charCodeAt(0)))
+ const x=JSON.parse(new TextDecoder().decode(data))
+ if(token!==L.chatSession)return
+ if(x.accountUntil<=Date.now()){purgeChats();return}
+ box=x.box;localName=x.localName;accountUntil=x.accountUntil;tidy()
+ }catch{if(token===L.chatSession)purgeChats()}
+}
+function saveRoom(r,date){
+ if(!r.posts||!r.code||meta[r.code]?.restricted)return
+ const k=r.code+'/'+date
+ delete box[k]
+ box[k]={...r,cached:Date.now(),posts:validPosts(r.posts.slice(-50))}
+ while(Object.keys(box).length>12||JSON.stringify(box).length>300000)delete box[Object.keys(box)[0]]
+ storeChats()
+}
+function meter(percent,title){
+ $('syncBox').hidden=false
+ $('syncTitle').textContent=title
+ $('syncPct').textContent=percent+'%'
+ $('syncBar').value=percent
+}
+function hideMeter(){ $('syncBox').hidden=true }
+function inbox(){
+ show('inbox');$('myAccount').textContent=localName||'Il mio account'
+ drawList()
+}
 async function displayGroup(){
- active='';stamp=d;show('auth')
+ $('retryGroups').hidden=true
+ const ticket=++viewId
+ ++readId;active='';stamp=d;show('auth');hideMeter()
+ $('reflection').value='';edit=''
  if(!L.chatSession){$('authPanel').hidden=false;return}
  $('authPanel').hidden=true
- feedback('Apertura gruppi…')
+ await (cacheReady ||= restoreChats())
+ if(ticket!==viewId)return
+ const warm=accountUntil>Date.now()&&!!localName
+ if(warm)inbox()
+ else meter(10,'Controllo del profilo')
  try{
  const x=await rpc('profile')
- rooms=x.codes;persist()
- $('myAccount').textContent=x.first+' '+x.last
- }catch(e){feedback(e.message);$('authPanel').hidden=false;return}
- show('inbox');drawList();$('reflection').value='';edit=''
- for(let c of [...rooms]){if(active||group.hidden||$('inbox').hidden)break
- try{let x=await rpc('summary',{code:c});if(rooms.includes(c)&&!active){remember(x);drawList()}}catch{feedback('Alcuni gruppi non sono aggiornati. Tocca il gruppo per riprovare.')}}
+ if(ticket!==viewId)return
+ localName=x.first+' '+x.last
+ accountUntil=Math.min(Number(x.expires)||Date.now()+3600000,Date.now()+86400000)
+ const before=rooms
+ rooms=x.codes
+ for(const c of before)if(!rooms.includes(c)){forgetRoom(c);delete meta[c]}
+ persist();storeChats()
+ if(active&&!rooms.includes(active)){++readId;active='';inbox()}
+ if(!warm)meter(35,'Aggiornamento dei gruppi')
+ if(warm&&!$('inbox').hidden){$('myAccount').textContent=localName;drawList()}
+ let completed=0,failed=0
+ const list=[...rooms],queue=[...list]
+ async function worker(){
+ while(queue.length&&ticket===viewId){
+ const c=queue.shift()
+ try{
+ const prefetch=list.indexOf(c)<3&&active!==c&&!box[c+'/'+d]
+ const targetDate=d
+ const r=await rpc(prefetch?'list':'summary',{code:c,date:targetDate})
+ if(ticket!==viewId||!rooms.includes(c))return
+ if(r.restricted||r.needsPact){forgetRoom(c);storeChats()}
+ if(active!==c){remember(r);if(prefetch&&r.posts)saveRoom(r,targetDate)}
+ if(active===c&&r.restricted){++readId;hideMeter();remember(r);show('blocked')}
+ if(!$('inbox').hidden)drawList()
+ }catch{failed++}
+ if(ticket===viewId&&!warm)meter(35+Math.floor(60*++completed/list.length),'Aggiornamento dei gruppi')
+ }
+ }
+ await Promise.all([worker(),worker(),worker()])
+ if(ticket!==viewId||warm&&active)return
+ if(!warm){meter(100,'Gruppi pronti');inbox()}
+ hideMeter()
+ if(failed&&!$('inbox').hidden)feedback('Alcuni gruppi non sono aggiornati.')
+ }catch(e){
+ if(ticket!==viewId||warm&&active)return
+ hideMeter()
+ if(warm){if(!$('inbox').hidden)feedback('Mostro i gruppi salvati. Riprovo appena torna la connessione.')}
+ else if(L.chatSession){show('auth');$('authPanel').hidden=true;$('retryGroups').hidden=false;feedback('Connessione non disponibile. Riprova.')}
+ }
+}
+async function readChat(manual=false){
+ const c=active,date=stamp,tag=++readId
+ if(!c||!L.chatSession)return
+ tidy()
+ const cached=accountUntil>Date.now()&&box[c+'/'+date]
+ const already=!$('inside').hidden&&$('chatDate').value===date
+ const cold=!cached&&!already
+ if(cached&&!already){renderChat(cached);$('localState').textContent='Ultimi messaggi salvati'}
+ if(cold){show('loading');meter(20,'Apertura della chat')}
+ else if(manual)$('localState').textContent='Aggiornamento in corso…'
+ try{
+ const r=await rpc('list',{code:c,date})
+ if(tag!==readId||active!==c||stamp!==date||!L.chatSession)return
+ if(cold)meter(85,'Preparazione dei messaggi')
+ remember(r)
+ if(r.restricted||r.needsPact){
+ forgetRoom(c);storeChats();hideMeter()
+ if(r.restricted)show('blocked');else entry('accept')
+ return
+ }
+ saveRoom(r,date)
+ if(cold)meter(100,'Chat pronta')
+ hideMeter();$('localState').textContent=''
+ renderChat(r)
+ }catch(e){
+ if(tag!==readId||!L.chatSession)return
+ hideMeter()
+ if(cold){active='';inbox();feedback('Chat non disponibile. Riprova tra poco.')}
+ else $('localState').textContent='Messaggi salvati. Aggiornamento non riuscito.'
+ }
+}
+$('retryGroups').onclick=displayGroup
+$('cancelSync').onclick=()=>{if(active)displayGroup();else{++viewId;hideMeter();page(0)}}
+function syncVisible(){
+ if(group.hidden||!L.chatSession||pending||document.hidden)return
+ if(active&&!$('inside').hidden&&!$('info').open&&$('confirmBox').hidden)readChat()
+ else if(!$('inbox').hidden&&!$('accountBox').open)displayGroup()
+}
+if(typeof window!=='undefined'){
+ window.addEventListener('online',syncVisible)
+ window.addEventListener('storage',e=>{if(e.key==='chatSession'&&e.newValue!==e.oldValue)location.reload()})
+ document.addEventListener('visibilitychange',syncVisible)
 }
 function entry(type){
+ ++readId;hideMeter()
  joining=type;show('enter');$('joinFields').hidden=type==='accept';$('decline').hidden=type!=='accept'
  $('enterTitle').textContent=type==='accept'?meta[active].name:'Nuova chat'
  $('tabJoin').className=type==='join'?'on':'';$('tabCreate').className=type==='create'?'on':''
@@ -73,7 +220,7 @@ function openRoom(c){
  if(pending)return
  active=c;stamp=d;$('info').open=false;$('renameBox').open=false;reset()
  $('feed').replaceChildren();$('roomName').textContent=meta[c]?.name||'Gruppo'
- perform('list')
+ readChat()
 }
 function renderChat(r){
  let initial=$('inside').hidden
@@ -106,17 +253,18 @@ function renderChat(r){
 }
 async function perform(op,v={},silent=false){
  if(pending)return
- pending=true;let old=active,day=stamp
+ ++readId;pending=true;let old=active,day=stamp
  if(!silent)feedback('Connessione…')
  $('send').disabled=true;$('chatDate').disabled=true
  try{
  let r=await rpc(op,v)
- if(r.left){rooms=rooms.filter(c=>c!==old);delete meta[old];persist();displayGroup();return}
+ if(r.left){forgetRoom(old);storeChats();rooms=rooms.filter(c=>c!==old);delete meta[old];persist();displayGroup();return}
  remember(r)
- if(active!==old||day!==stamp)return
+ if(active!==old||day!==stamp){if(r.posts)saveRoom(r,day);return}
  active=r.code
- if(r.restricted){show('blocked');return}
+ if(r.restricted){forgetRoom(r.code);storeChats();show('blocked');return}
  if(r.needsPact){entry('accept');return}
+ saveRoom(r,day);$('localState').textContent=''
  if(op==='save'||(op==='delete'&&edit===v.id))reset()
  if(op==='rename')$('renameBox').open=false
  renderChat(r)
@@ -126,9 +274,9 @@ async function perform(op,v={},silent=false){
  finally{pending=false;$('send').disabled=false;$('chatDate').disabled=false}
 }
 $('roomHead').onclick=()=>$('info').open=!$('info').open
-$('chatDate').onchange=()=>{if(!$('chatDate').value)return;stamp=$('chatDate').value;reset();$('feed').replaceChildren();perform('list')}
+$('chatDate').onchange=()=>{if(!$('chatDate').value)return;stamp=$('chatDate').value;reset();$('feed').replaceChildren();$('inside').hidden=true;readChat()}
 $('rename').onclick=()=>perform('rename',{title:$('newName').value,description:$('newDesc').value})
-$('refresh').onclick=()=>perform('list')
+$('refresh').onclick=()=>readChat(true)
 $('send').onclick=()=>perform('save',{id:edit,text:$('reflection').value})
 $('cancelEdit').onclick=reset
 $('report').onclick=()=>ask('Inviare all’amministratore tutti i messaggi di questo gruppo per il Vangelo del '+new Date(stamp+'T12:00').toLocaleDateString('it')+'? In chat apparirà “Qualcuno ha premuto Segnala”.',()=>perform('report'))
@@ -147,7 +295,7 @@ $('notify').onchange=async()=>{
  if(active===c)await perform('notify',{on,sub})
  }catch{$('notify').checked=false;feedback('Controlla i permessi di notifica e avvia Aurora dalla Home.')}
 }
-setInterval(()=>{if(!document.hidden&&!group.hidden&&active&&!$('inside').hidden&&!$('info').open&&$('confirmBox').hidden&&!pending)perform('list',{},true)},30000)
+setInterval(()=>{if(!document.hidden&&!group.hidden&&active&&!$('inside').hidden&&!$('info').open&&$('confirmBox').hidden&&!pending)readChat()},30000)
 function privacy(){checkin.checked=L.adaptive==='1';$('consent').hidden=false}
 function choose(v){L.consent14='yes';L.adaptive=v?'1':'0';$('consent').hidden=true;if(A)A.consent(v);$('choice').textContent=v?'Inviti personali attivi':'Solo dati necessari'}
 $('accept').onclick=()=>choose(true);$('reject').onclick=()=>choose(false)
@@ -183,6 +331,7 @@ if(A){
 
 let authMode='login'
 function clearSession(){
+ ++readId;++viewId;purgeChats();hideMeter();$('retryGroups').hidden=true
  L.removeItem('chatSession');L.removeItem('identity')
  rooms=[];meta={};active='';edit=''
  $('confirmBox').hidden=true;$('roomList').replaceChildren();$('feed').replaceChildren()
@@ -219,11 +368,12 @@ $('authGo').onclick=async()=>{
  const x=await rpc(authMode,b)
  if(x.changeRequired){$('newPinRow').hidden=false;$('initialNew').focus();feedback('Prima di continuare scegli un PIN personale.');return}
  if(!/^[a-f0-9]{64}$/.test(x.session)||!Array.isArray(x.codes))throw Error('Aggiorna Aurora e riprova.')
- L.chatSession=x.session;L.removeItem('identity');rooms=x.codes;meta={};persist();authForm('login');displayGroup()
+ purgeChats();L.chatSession=x.session;L.removeItem('identity');rooms=x.codes;meta={};persist();authForm('login');displayGroup()
  }catch(e){feedback(e.message)}finally{$('authGo').disabled=false}
 }
 $('signOut').onclick=async()=>{
- try{await rpc('logout');clearSession()}catch(e){feedback(e.message)}
+ const end=rpc('logout');clearSession()
+ try{await end}catch{}
 }
 async function accountAction(op){
  const pin=$('oldPin').value,nextPin=$('nextPin').value

@@ -337,11 +337,11 @@ async function group(req,res){
  check(b.consent===true,'Leggi e conferma privacy e condizioni.')
  return res.end(JSON.stringify(await recovery(b,sid,req.headers['cf-connecting-ip']||req.socket.remoteAddress)))
  }
- const auth=(await db.query('SELECT s.uid,r.payload,r.label FROM aurora_sessions s JOIN aurora_recovery r ON s.uid=r.uid WHERE s.id=$1 AND s.expires>now()',[sid])).rows[0]
+ const auth=(await db.query('SELECT s.uid,s.expires,r.payload,r.label FROM aurora_sessions s JOIN aurora_recovery r ON s.uid=r.uid WHERE s.id=$1 AND s.expires>now()',[sid])).rows[0]
  if(!auth)return res.end(JSON.stringify({expired:true,error:'Accedi ai gruppi con Aurora 1.11 o successiva.'}))
  const user=auth.uid,profile=open(auth.payload,vault(user))
  b.first=profile.first;b.last=profile.last
- if(b.op==='profile')return res.end(JSON.stringify(publicProfile(profile)))
+ if(b.op==='profile')return res.end(JSON.stringify({...publicProfile(profile),expires:new Date(auth.expires).getTime()}))
  if(b.op==='logout'){
  await db.query('DELETE FROM aurora_sessions WHERE id=$1',[sid]);return res.end('{}')
  }

@@ -6,13 +6,26 @@
 <script>
 const $=i=>document.getElementById(i)
 let expiry
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
+async function ready(){
+ const start=Date.now()
+ while(Date.now()-start<95000){
+ try{const r=await fetch('/health',{cache:'no-store',signal:AbortSignal.timeout(10000)})
+ if(r.ok&&(await r.text()).trim()==='Aurora OK')return
+ }catch{}
+ await new Promise(done=>setTimeout(done,2000))
+ }
+ throw Error('Servizio non disponibile. Riprova tra poco.')
+}
 function clearPanel(){$('exception').replaceChildren();$('accounts').replaceChildren();$('cases').replaceChildren();$('people').replaceChildren();$('panel').hidden=true;$('login').hidden=false}
 function add(parent,tag,text){let e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
 async function request(op,extra={}){
  $('err').textContent=''
- try{let r=await fetch('/moderate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...extra})})
+ try{
+ if(op==='login'){$('err').textContent='Connessione ad Aurora…';await ready();$('err').textContent=''}
+ let r=await fetch('/moderate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...extra})})
  let x=await r.json()
- if(r.status===401||op==='logout'){clearPanel();return}
+ if(r.status===401||op==='logout'){clearPanel();if(r.status===401)$('err').textContent='Sessione scaduta. Accedi di nuovo.';return}
  if(x.error)throw Error(x.error)
  if(x.revoked){request('list');return}
  if(x.single===true&&x.pin){

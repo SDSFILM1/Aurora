@@ -6,7 +6,7 @@ Scegli **Android** o **iPhone** per vedere la guida passo passo. Se sei al compu
 
 [Configurazione e gruppi](https://aurora-preghiera-sds.onrender.com/installa#uso) · [Aggiornamenti](https://aurora-preghiera-sds.onrender.com/installa#aggiorna) · [Risoluzione dei problemi](https://aurora-preghiera-sds.onrender.com/installa#help)
 
-**[Scarica Aurora 1.11 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
+**[Scarica Aurora 1.12 per Android](https://github.com/SDSFILM1/Aurora/raw/refs/heads/main/Aurora.apk)**
 
 Android 8 o successivo · APK di prova firmato · Nessun account richiesto
 
@@ -38,7 +38,7 @@ I messaggi e le copie segnalate scadono 14 giorni dopo l’invio originale. Le c
 
 Con il consenso facoltativo Aurora conserva localmente l'orario della prima apertura di oggi e dei 14 giorni precedenti. Dopo almeno tre giorni di utilizzo, propone un invito 30 minuti dopo l'orario mediano, soltanto se non hai ancora aperto l'app, al massimo una volta al giorno tra le 8 e le 21. Gli avvisi del mattino si impostano separatamente. Per eliminare la cronologia seleziona Cookie e privacy → Rifiuta. Nessun cookie pubblicitario.
 
-All’apertura Aurora 1.11 mostra un avviso a tutto schermo se è disponibile una nuova versione. Per il controllo manuale, in ⚙ Impostazioni usa **Cerca aggiornamenti**. Se disponibile, premi Installa aggiornamento e conferma in Android. L'app controlla integrità e firma dell'APK. Con la versione 1.2 usa Cerca aggiornamenti in fondo alla schermata. Chi ha la versione 1.0 o 1.1 deve prima installare manualmente la 1.11 senza disinstallare quella precedente.
+All’apertura Aurora 1.12 mostra un avviso a tutto schermo se è disponibile una nuova versione. Per il controllo manuale, in ⚙ Impostazioni usa **Cerca aggiornamenti**. Se disponibile, premi Installa aggiornamento e conferma in Android. L'app controlla integrità e firma dell'APK. Con la versione 1.2 usa Cerca aggiornamenti in fondo alla schermata. Chi ha la versione 1.0 o 1.1 deve prima installare manualmente la 1.12 senza disinstallare quella precedente.
 
 ## iPhone e browser
 
@@ -55,7 +55,7 @@ Aurora è un progetto indipendente, senza affiliazione con la [Santa Sede](https
 
 **SHA-256 dell’APK**
 
-`9E6AE42A35BDECF018C5537EEBA2BB8C9E240B7054A1F76F6BF9AB5403F7D61E`
+`75730248A0D76E91E667933C60412A8A320B75E16BF897EF4669AAAD230F84DA`
 
 ## Perché Aurora?
 
@@ -69,3 +69,10 @@ L’aurora è la prima luce del mattino. Abbiamo scelto questo nome perché il V
 Apri Gruppi e scegli Accedi con nome, cognome e PIN di sei cifre. Se non hai ancora un PIN, scegli Iscriviti sul telefono originale per collegare le chat già presenti. Se ti è stato dato un PIN temporaneo, usalo sul dispositivo originale e sostituiscilo al primo accesso. Dopo l’accesso ritrovi automaticamente i gruppi, i ruoli e i messaggi ancora disponibili. In Impostazioni → Account e PIN puoi cambiare il PIN o disconnetterti. Le note e le foto locali non vengono trasferite.
 
 [Privacy e condizioni](https://aurora-preghiera-sds.onrender.com/installa)
+
+
+## Apertura delle chat
+
+La chat salva sul dispositivo fino a 50 messaggi per data in 12 conversazioni o date recenti. Le copie sono cifrate con una chiave derivata dalla sessione e utilizzabili per un massimo di 24 ore dall’ultimo aggiornamento, entro il limite dei 14 giorni. Disconnettiti per cancellarle. Senza connessione potresti vedere ancora messaggi eliminati o modificati altrove.
+
+La sincronizzazione avviene in background mentre usi Aurora. La percentuale indica le fasi completate e il numero di gruppi controllati. Per aprire Moderazione dalla guida, Aurora attende la disponibilità del server. I dati amministrativi vengono scaricati solo dopo l’accesso e non sono inclusi nella cache del servizio web.
