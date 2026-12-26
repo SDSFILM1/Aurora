@@ -61,6 +61,20 @@ async function bible(ref){
  if(!verses.length)throw Error('empty')
  return {verses}
 }
+function compactRef(s){return s.replace(/[\s.]/g,'').replace(/[–—]/g,'-')}
+async function headline(d,ref){
+ const url='https://www.chiesacattolica.it/liturgia-del-giorno/?data-liturgia='+d.replaceAll('-','')
+ const r=await fetch(url,{signal:AbortSignal.timeout(6500)})
+ if(!r.ok)return ''
+ const $=cheerio.load(await r.text())
+ for(const h of $('h2').toArray()){
+ if(!/^vangelo$/i.test($(h).text().trim()))continue
+ const t=$(h).nextAll('h3').first().text().replace(/\s+/g,' ').trim()
+ const scope=$(h).nextUntil('h2').text()
+ if(t.length>6&&t.length<=180&&!/…|\.\.\./.test(t)&&compactRef(scope).includes(compactRef(ref)))return t
+ }
+ return ''
+}
 async function day(d){
  if(cache.has(d))return cache.get(d)
  const r=await fetch('https://www.vaticannews.va/it/vangelo-del-giorno-e-parola-del-giorno/'+d.replaceAll('-','/')+'.html',{signal:AbortSignal.timeout(9000)})
@@ -74,9 +88,11 @@ async function day(d){
  const themes=[/barca|pescator|lago|mare/i,/uliv|oliv/i,/pane|mangi|fame/i,/nascita|betlemme|stella|mangiatoia/i,/pastore|pecor|gregge/i,/lampad|scrittur|luce/i,/croce|crocif/i,/cammin|strada|seguimi/i,/vigna|tralci|frutt/i,/spirito|colomba|battesim/i,/gigli|fiore|semin/i,/risort|sepolcro|risuscit/i]
  const topic=themes.findIndex(re=>re.test(body))
  const x={ref:/^(Mt|Mc|Lc|Gv)\.?\s*\d/.test(ref)?ref.trim().slice(0,40):'Vangelo del giorno',topic}
- try{Object.assign(x,await bible(x.ref))}catch(e){x.status=/^(?:http|chapter|incomplete|verses|range|ref|empty|fetch failed)\d*$/.test(e.message)?e.message:e.name;return x}
+ const [lead,passage]=await Promise.all([headline(d,x.ref).catch(()=>''),bible(x.ref).catch(()=>null)])
+ if(lead)x.focus=lead
+ try{if(!passage)throw Error('verses');Object.assign(x,passage)}catch(e){x.status=/^(?:http|chapter|incomplete|verses|range|ref|empty|fetch failed)\d*$/.test(e.message)?e.message:e.name;return x}
  if(cache.size>=90)cache.delete(cache.keys().next().value)
- cache.set(d,x);return x
+ if(x.focus)cache.set(d,x);return x
 }
 const files={'/scene.jpg':'image/jpeg','/visual.js':'text/javascript; charset=utf-8','/':'text/html; charset=utf-8','/app.js':'text/javascript; charset=utf-8','/social.js':'text/javascript; charset=utf-8','/sw.js':'text/javascript; charset=utf-8','/app.webmanifest':'application/manifest+json','/icon.png':'image/png'}
 setup().then(()=>http.createServer(async(req,res)=>{
