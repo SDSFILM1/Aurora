@@ -102,7 +102,8 @@ function receive(day,x){
  x={...x,body:all.map(v=>v.text).join(' '),...keyLine(all,x.focus),edition13:true,at:x.ref}
  }else if(x?.focus&&!x.body){x={...x,short:x.focus,long:x.focus,edition13:true,at:x.ref}}
  const item={...prev,...x}
- if(!item.edition13&&item.body){Object.assign(item,keyLine([{text:item.body}],''),{at:item.ref})}
+ if(!item.edition13&&item.body){Object.assign(item,keyLine([{text:item.body}],item.focus),{at:item.ref,edition13:true})}
+ if(item.focus)item.short=item.focus
  if(prev.manual){item.pope=prev.pope;item.manual=true}
  if([now(),tomorrow()].includes(day)&&(item.body||item.pope)){
  try{L['daily18'+day]=JSON.stringify(item)}catch{}

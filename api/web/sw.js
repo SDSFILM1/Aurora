@@ -1,6 +1,6 @@
 self.onpush=e=>{let b=e.data.text(),chat;try{chat=JSON.parse(b)}catch{}e.waitUntil(self.registration.showNotification(chat?'Aurora • Gruppi':'Aurora • Vangelo del giorno',{body:chat?'Hai un nuovo messaggio in un gruppo.':b,tag:chat?chat.tag:'vangelo',icon:'/icon.png',data:{chat:!!chat}}))}
 self.onnotificationclick=e=>{e.notification.close();e.waitUntil(clients.openWindow(e.notification.data?.chat?'/#gruppi':'/'))}
-const version='aurora113',shell=['/','/app.js','/social.js','/visual.js','/scene.jpg','/icon.png','/app.webmanifest','/installa','/admin']
+const version='aurora113b',shell=['/','/app.js','/social.js','/visual.js','/scene.jpg','/icon.png','/app.webmanifest','/installa','/admin']
 async function update(path,cache){
  const r=await fetch(path,{cache:'no-store'})
  if(!r.ok||r.redirected)throw Error('offline')
