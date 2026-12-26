@@ -50,17 +50,59 @@ function stock(){
  return (i?'Domani':'Oggi')+' — '+(x.body?(x.pope?'Vangelo e commento offline':'Vangelo offline'):x.pope?'Commento offline':'da scaricare')
  }).join(' / ')
 }
+function keyLine(verses,title){
+ const words=(title||'').toLowerCase().split(/[^\p{L}]+/u).filter(w=>w.length>=4)
+ const body=verses.map(v=>v.text).join(' ').replace(/[«»“”]/g,'').replace(/\s+/g,' ')
+ const items=body.split(/(?<=[.!?])\s+/).filter(t=>t.length>=10&&t.length<=180&&/[.!?]$/.test(t)&&!t.includes('…')&&!t.includes('...'))
+ const score=t=>words.filter(w=>t.toLowerCase().includes(w)).length*15+(/salvato|fede|perdon|beati|non temere|amore|seguimi|regno di dio|speranza|misericordia/i.test(t)?5:1)
+ const full=items.sort((a,b)=>score(b)-score(a))[0]||''
+ return {short:title||full,long:!title||score(full)>=30?full:title}
+}
+function reflect(x){
+ const ref=(x.ref||'').replace(/\s|\./g,'').replace(/[–—]/g,'-')
+ const passages=[
+ [/^Mt10,17-22$/,'Quando temo di non trovare le parole giuste, in quale conversazione posso fermarmi e chiedere allo Spirito di guidarmi?'],
+ [/^Lc2,22-40$/,'Simeone e Anna riconoscono Gesù in un bambino. Da chi, nella mia famiglia, posso imparare a riconoscere i piccoli segni della presenza di Dio?'],
+ [/^Mt2,13-18$/,'Giuseppe parte di notte per proteggere il bambino. Chi ha bisogno che io agisca subito per metterlo al sicuro?'],
+ [/^Lc2,22-35$/,'Simeone ha atteso a lungo prima di prendere Gesù tra le braccia. Quale attesa sto vivendo e come posso custodire la fiducia?'],
+ [/^Lc2,36-40$/,'Anna racconta a chi aspettava la liberazione ciò che ha visto. Con chi posso condividere una speranza che ho ritrovato?'],
+ [/^Gv1,1-18$/,'Il Verbo viene ad abitare tra noi. A chi posso fare spazio oggi, concretamente, nella mia casa o nella mia giornata?'],
+ [/^Lc2,16-21$/,'Maria custodisce e medita ciò che ha visto e ascoltato. Quale avvenimento di oggi merita qualche minuto di silenzio?'],
+ [/^Lc1,67-79$/,'Zaccaria parla di passi guidati sulla via della pace. Quale primo passo posso fare verso una persona da cui mi sono allontanato?'],
+ [/^Lc2,1-14$/,'Gesù nasce dove per lui non c’è posto. Chi rischia di sentirsi escluso dalla mia festa e come posso accoglierlo?'],
+ [/^Mt5,1-12/,'Quale delle beatitudini di Gesù mi costa di più vivere oggi? In quale situazione posso iniziare?'],
+ [/^Lc10,25-37$/,'Il samaritano interrompe il suo viaggio. Per chi potrei cambiare i miei programmi oggi?'],
+ [/^Lc15,1-3.*11-32$/,'Nel ritorno del figlio mi riconosco di più in chi chiede perdono o in chi fatica ad accogliere il fratello?']
+ ]
+ for(const [test,q] of passages)if(test.test(ref))return q
+ const text=x.focus||x.short||''
+ const topics=[
+ [/spirito.*parl|parl.*spirito/i,'Prima di rispondere a una persona che mi mette in difficoltà, come posso lasciare spazio allo Spirito?'],
+ [/perdon|rimetti/i,'Quale torto faccio ancora fatica a perdonare e quale passo mi è possibile oggi?'],
+ [/seguimi|seguite|dietro a me/i,'Che cosa dovrei lasciare per rispondere con più libertà alla chiamata di Gesù?'],
+ [/non tem|paura|coraggio/i,'Quale paura mi sta fermando? Che cosa cambierebbe se prendessi sul serio questo invito alla fiducia?'],
+ [/nemici|perseguit/i,'Come posso pregare oggi per una persona che mi ha ferito senza ignorare il male ricevuto?'],
+ [/amate|amare|amore/i,'Chi mi è difficile amare in questo momento e quale gesto concreto potrei compiere per lui?'],
+ [/luce|tenebre/i,'Quale scelta sto lasciando nell’ombra e cosa mi aiuterebbe a guardarla alla luce del Vangelo?'],
+ [/fame|pane|mangiare/i,'Con chi posso dividere oggi il pane o il tempo che di solito tengo per me?'],
+ [/guar|sanato|alzati/i,'Chi sta aspettando che io mi accorga della sua sofferenza? Come posso farmi vicino?'],
+ [/pace/i,'Quale parola posso cambiare nella mia prossima conversazione per aprire una strada alla pace?'],
+ [/ascolt|udite/i,'In quale momento oggi posso mettere da parte le mie risposte e ascoltare davvero?'],
+ [/pregate|preghiera/i,'Quale preoccupazione posso trasformare oggi in una preghiera semplice e sincera?'],
+ [/servire|servo|servitore/i,'Quale servizio posso offrire oggi senza aspettare che qualcuno se ne accorga?'],
+ [/risorto|risuscit/i,'In quale situazione che considero chiusa la risurrezione di Gesù mi invita a sperare ancora?']
+ ]
+ for(const [test,q] of topics)if(test.test(text))return q
+ return text&&text!==x.ref?'«'+text+'»\nQuale situazione della mia giornata mi torna in mente leggendo queste parole? Che cosa potrei fare diversamente?':'Quale gesto o parola del brano '+x.ref+' mi interpella oggi?'
+}
 function receive(day,x){
  let prev=saved(day)
  if(x?.verses?.length){
  let all=x.verses
- let parts=all.flatMap(v=>v.text.split(/(?<=[.!?;:,])\s+/).map(text=>({text,at:v.at})))
- let rank=v=>v.text.length+(/pace|amore|gioia|salvezza|luce|misericordia|fede|speranza|beati|verità/i.test(v.text)?200:0)
- let pick=n=>parts.filter(v=>v.text.length>=15&&v.text.length<=n).sort((a,b)=>rank(b)-rank(a))[0]||{text:all[0].text.slice(0,n).replace(/\s+\S*$/,'')+'…',at:all[0].at}
- let q=pick(80),v=all.find(v=>v.at===q.at)
- x={...x,body:all.map(v=>v.text).join(' '),short:q.text,long:v.text.length<=165?v.text:q.text,at:q.at}
- }
+ x={...x,body:all.map(v=>v.text).join(' '),...keyLine(all,x.focus),edition13:true,at:x.ref}
+ }else if(x?.focus&&!x.body){x={...x,short:x.focus,long:x.focus,edition13:true,at:x.ref}}
  const item={...prev,...x}
+ if(!item.edition13&&item.body){Object.assign(item,keyLine([{text:item.body}],''),{at:item.ref})}
  if(prev.manual){item.pope=prev.pope;item.manual=true}
  if([now(),tomorrow()].includes(day)&&(item.body||item.pope)){
  try{L['daily18'+day]=JSON.stringify(item)}catch{}
@@ -75,15 +117,17 @@ function receive(day,x){
  $('popeText').textContent=item.pope||'Commento non ancora salvato per questa data.'
  $('origin').textContent=item.manual?'Copia personale inserita da te':'Vatican News'
  $('manual').hidden=!!item.pope||![now(),tomorrow()].includes(day)
- $('meditate').hidden=!item.body
- $('thought').textContent=phrases[item.topic>=0?item.topic:5]
+ $('meditate').hidden=!item.body&&!item.focus
+ $('thought').textContent=reflect(item)
+ $('focusSource').hidden=!item.focus
+ $('focusSource').href='https://www.chiesacattolica.it/liturgia-del-giorno/?data-liturgia='+day.replaceAll('-','')
  render()
 }
 $('keep').onclick=()=>{let pope=$('pasteComment').value.trim();if(pope){receive(d,{pope,manual:true});$('pasteComment').value=''}}
 function requestDay(day){
  if(A)return A.read(day)
  const old=saved(day)
- if(!old.body)fetch('/day/'+day).then(r=>r.json()).then(x=>receive(day,x)).catch(()=>receive(day,{}))
+ if(!old.body||!old.focus)fetch('/day/'+day).then(r=>r.json()).then(x=>receive(day,x)).catch(()=>receive(day,{}))
  if(!old.pope&&[now(),tomorrow()].includes(day)){
  fetch('https://www.vaticannews.va/it/vangelo-del-giorno-e-parola-del-giorno/'+day.replaceAll('-','/')+'.html',{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.text()).then(html=>{
  const plain=html.replace(/<(script|style|footer|nav)\b[^>]*>[\s\S]*?<\/\1>/gi,'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ')

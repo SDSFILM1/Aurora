@@ -1,4 +1,3 @@
-const phrases=["In quale tempesta posso offrire una mano oggi?","Trova un momento di silenzio per chi ti sta a cuore.","Quale piccolo gesto di condivisione posso fare oggi?","Quale luce posso portare a chi si sente solo?","Chi rischia di restare indietro nel mio cammino?","Quale parola della lettura posso mettere in pratica?","A chi posso alleggerire un peso oggi?","Qual è il primo passo per andare incontro a qualcuno?","Quale bene posso coltivare con pazienza?","A chi posso offrire un gesto di pace?","Per quale piccola cosa posso dire grazie oggi?","Dove posso ricominciare con speranza?"]
 const picture=new Image(),atlas=new Image()
 const scenicNames=['La barca','Gli ulivi','Il pane','La notte stellata','Il gregge','La lampada','La croce','Il cammino','La vigna','La colomba','I gigli','Il giardino']
 function tile(day,t){
